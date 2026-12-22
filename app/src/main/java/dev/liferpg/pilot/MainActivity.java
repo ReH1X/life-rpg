@@ -227,19 +227,37 @@ public class MainActivity extends Activity {
         schedule.setOnCancelListener(d->back.run());
         present(schedule);
     }
-    private void builtIn(){
-        try{offer(file(getAssets().open("demo.lrtraining")),true);}
-        catch(Exception ex){toast("Не удалось открыть встроенный план");}
+    private void plans(boolean previewOnly){
+        LinearLayout list=new LinearLayout(this);
+        Dialog dialog=sheet("Программы на 8 недель",list);
+        if(previewOnly)text(list,"Сейчас доступен просмотр. Выбрать другой план можно после текущего блока.",15,GRAY);
+        for(String asset:new String[]{"demo","home","runwalk"}){
+            try{
+                String raw=file(getAssets().open(asset+".lrtraining"));
+                Block plan=new Block(raw);
+                String note=asset.equals("home")?"Устойчивый стул без колёс и коврик. Силовые упражнения, ходьба и гибкость.":
+                    asset.equals("runwalk")?"1 мин бега и 90 сек ходьбы. Трижды в неделю, 5–8 интервалов. При усталости переходи на шаг.":
+                    "Турник, резинка, стул и устойчивые упоры. Три силовых дня и два дня ходьбы в неделю.";
+                button(list,plan.title+" · "+plan.total+" занятий",v->{
+                    dialog.dismiss();
+                    if(previewOnly)preview(plan,day(),()->plans(true));
+                    else offer(raw,note);
+                });
+                text(list,note,15,GRAY);
+            }catch(Exception e){text(list,"Не удалось открыть план "+asset,15,GRAY);}
+        }
+        link(list,"Закрыть",v->dialog.dismiss());
+        present(dialog);
     }
-    private void offer(String raw,boolean builtIn){
+    private void offer(String raw,String note){
         try{
             Block plan=new Block(raw);
             LinearLayout body=new LinearLayout(this);
             Dialog dialog=sheet(plan.title,body);
             text(body,"8 недель · "+plan.total+" занятий. День 1 — сегодня. Выбор на 56 дней.\n\n"+
-                    (builtIn?"Нужны турник, резинка, стул и устойчивые упоры. Оставляй 2–3 повтора в запасе. При боли остановись. Если поясница или кисть ещё болит, отложи нагрузку.\n\n":"")+
+                    (note==null?"":note+"\nРаботай с запасом сил. При боли остановись.\n\n")+
                     (demo()?"Старое демо уйдёт в архив. Подтверждённые тренировки и награды сохранятся.":""),16,INK);
-            link(body,"Состав программы  ›",v->{dialog.dismiss();preview(plan,day(),()->offer(raw,builtIn));});
+            link(body,"Состав программы  ›",v->{dialog.dismiss();preview(plan,day(),()->offer(raw,note));});
             button(body,"Начать блок",v->{
                     dialog.dismiss();
                     SharedPreferences.Editor e=prefs.edit();
@@ -269,7 +287,7 @@ public class MainActivity extends Activity {
             return;
         }
         if(request!=44||result!=RESULT_OK||data==null||data.getData()==null)return;
-        try{offer(file(getContentResolver().openInputStream(data.getData())),false);}
+        try{offer(file(getContentResolver().openInputStream(data.getData())),null);}
         catch(Exception ex){toast("Не удалось открыть файл программы");}
     }
     private void trainingCard(){
@@ -277,19 +295,19 @@ public class MainActivity extends Activity {
         LinearLayout b=card();
         if(block==null){
             text(b,"План на 8 недель",21,INK);
-            text(b,"3 силовых дня, 2 дня ходьбы и 2 дня отдыха в неделю.",15,GRAY);
-            button(b,"Сила и выносливость",v->builtIn());
+            button(b,"Выбрать программу",v->plans(false));
             link(b,"Загрузить свой файл",v->startActivityForResult(new android.content.Intent(android.content.Intent.ACTION_OPEN_DOCUMENT).addCategory(android.content.Intent.CATEGORY_OPENABLE).setType("*/*"),44));
             return;
         }
-        if(demo())button(b,"Заменить демо на план из 40 занятий",v->builtIn());
+        if(demo())button(b,"Заменить демо",v->plans(false));
+        else if(index<56)link(b,"Каталог программ",v->plans(true));
         boolean in=index>=0 && index<56;
         if(index>=56)text(b,block.title,20,INK);
         if(index>=56){
             text(b,report().summary(),16,INK);
             if(!demo()){
-                button(b,"Повторить программу",v->offer(prefs.getString(key("plan"),""),false));
-                if(!block.title.equals("Сила и выносливость"))link(b,"Встроенная программа",v->builtIn());
+                button(b,"Повторить программу",v->offer(prefs.getString(key("plan"),""),null));
+                link(b,"Выбрать встроенную программу",v->plans(false));
                 button(b,"Начать другую программу",v->startActivityForResult(new android.content.Intent(android.content.Intent.ACTION_OPEN_DOCUMENT).addCategory(android.content.Intent.CATEGORY_OPENABLE).setType("*/*"),44));
             }
         }else if(index<0)text(b,"Начало блока · "+prefs.getString(key("start"),""),16,INK);
@@ -528,35 +546,49 @@ public class MainActivity extends Activity {
         link(root,"‹  Профиль",v->closeAchievements());
         text(root,"Достижения",29,INK);
         int workouts=prefs.getInt(key("earnedSessions"),0)+(block==null?0:finished());
-        badge("Первая сотня",q.totalPages,"мин.",100);
-        badge("Дальний путь",q.totalSteps,"шагов",100000);
-        badge("Первый финиш",workouts,"тренировка",1);
-        badge("В ритме",workouts,"тренировок",10);
+        badge("Первая сотня",q.totalPages,"мин чтения",100,300,600,1500,3000,6000);
+        badge("Дальний путь",q.totalSteps,"шагов",100000,250000,500000,1000000,2500000,5000000);
+        badge("Первый финиш",workouts,"занятий",1,3,5);
+        badge("В ритме",workouts,"занятий",10,20,40,80,120,200);
         badge("Без пропусков",q.fullRun.best,"дней подряд",Streak.MILESTONES);
+        int completed=0;
+        try{
+            for(SkillRun r:skills().list.values())completed+=r.count();
+            badge("Ученик",completed,"квестов в текущих навыках",1,5,10,25,50,100,200);
+        }catch(Exception ex){text(root,"Не удалось загрузить прогресс навыков",15,GRAY);}
     }
     private void badge(String title,long value,String unit,int... goals){
         LinearLayout box=card();
         int reached=Streak.reached(value,goals);
-        int target=goals[Math.min(reached,goals.length-1)];
-        text(box,(reached==goals.length?"✓  ":"")+title,20,INK);
-        if(goals.length>1){
-            LinearLayout dots=new LinearLayout(this);
-            dots.setContentDescription("Открыто ступеней "+reached+" из "+goals.length);
-            add(box,dots,12);
-            for(int i=0;i<goals.length;i++){
-                View dot=new View(this);
-                GradientDrawable circle=shape(i<reached?INK:0xffffffff);
-                circle.setShape(GradientDrawable.OVAL);
-                circle.setStroke(dp(2),i<reached?INK:0xff9aafa5);
-                dot.setBackground(circle);
-                LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(dp(13),dp(13));
-                lp.rightMargin=dp(8);dots.addView(dot,lp);
-            }
-            StringJoiner thresholds=new StringJoiner(" · ");
-            for(int goal:goals)thresholds.add(Integer.toString(goal));
-            box.setOnClickListener(v->info(title,"Ступени в днях\n"+thresholds+"\n\nЛичный рекорд — "+value));
+        boolean complete=reached==goals.length;
+        String label=(complete?"✓  ":"")+title+"   "+reached+" / "+goals.length;
+        TextView heading=text(box,label+"  ▾",20,INK);
+        LinearLayout dots=new LinearLayout(this);
+        dots.setContentDescription("Открыто ступеней "+reached+" из "+goals.length);
+        add(box,dots,12);
+        for(int i=0;i<goals.length;i++){
+            View dot=new View(this);
+            GradientDrawable circle=shape(i<reached?INK:SURFACE);
+            circle.setShape(GradientDrawable.OVAL);
+            circle.setStroke(dp(2),i<=reached?INK:GRAY);
+            dot.setBackground(circle);
+            LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(dp(13),dp(13));
+            lp.rightMargin=dp(8);dots.addView(dot,lp);
         }
-        text(box,Math.min(value,target)+" / "+target+" "+unit,15,GRAY);
+        text(box,unit+" · "+value+(complete?"":" / "+goals[reached]),15,GRAY);
+        LinearLayout details=new LinearLayout(this);
+        details.setOrientation(LinearLayout.VERTICAL);
+        add(box,details,4);
+        for(int i=0;i<goals.length;i++){
+            String state=i<reached?"✓  Открыто":i==reached?"Осталось "+(goals[i]-value):"Впереди";
+            text(details,(i+1)+".   "+goals[i]+"   ·   "+state,16,i<=reached?INK:GRAY);
+        }
+        details.setVisibility(View.GONE);
+        box.setOnClickListener(v->{
+            boolean expand=details.getVisibility()==View.GONE;
+            details.setVisibility(expand?View.VISIBLE:View.GONE);
+            heading.setText(label+(expand?"  ▴":"  ▾"));
+        });
     }
     private void todayScreen(Quests q){
         Daily t=q.today;

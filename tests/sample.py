@@ -45,3 +45,47 @@ for w in range(8):
             items += [clock('Заминка · Постепенно замедляй ходьбу',300)]
         days.append(dict(title=title,items=items))
 pathlib.Path('app/src/main/assets/demo.lrtraining').write_text(json.dumps(dict(version=1,title='Сила и выносливость',days=days),ensure_ascii=False,indent=2))
+
+# Additional offline plans use the same schema as imported blocks.
+def save_plan(asset, title, schedule):
+    path=pathlib.Path('app/src/main/assets')/(asset+'.lrtraining')
+    path.write_text(json.dumps(dict(version=1,title=title,days=schedule),ensure_ascii=False,indent=2))
+
+home=[]
+run=[]
+for w in range(8):
+    n=[6,7,8,8,9,10,10,6][w]
+    pairs=[5,6,6,7,7,8,8,5][w]
+    for d in range(7):
+        warm=clock('Разминка · Спокойная ходьба',300)
+        cool=clock('Заминка · Спокойная ходьба с замедлением',300)
+        items=[]
+        title='Отдых'
+        if d in (0,2,4):
+            title=['Ноги и равновесие','Плечи и корпус','Сила и подвижность'][d//2]
+            lower=[work('Вставание со стула · без рывков',2,n),
+                   work('Подъём на носки · держись за спинку стула',2,n+2,60),
+                   work('Отведение ноги в сторону стоя с опорой · на каждую сторону',2,n,60)]
+            upper=[work('Сведение лопаток сидя · не поднимай плечи',2,n,45),
+                   work('Ягодичный мост · не прогибай поясницу',2,n),
+                   work('Поочерёдное опускание пяток лёжа · на каждую сторону',2,n,60)]
+            moves=lower if d==0 else upper if d==2 else [lower[0],upper[0],lower[1],upper[1]]
+            items=[warm,clock('Разминка · Небольшие круги плечами',30),*moves,
+                   work('Подвижность · Сидя потяни носки на себя и от себя',1,10,0),cool]
+        elif d in (1,5):
+            title='Ходьба и гибкость'
+            items=[warm,clock('Ходьба · Сохраняй разговорный темп',n*120),
+                   clock('Заминка · Постепенно замедляй ходьбу',300),
+                   clock('Растяжка икр у стены · Левая пятка на полу',20),
+                   clock('Растяжка икр у стены · Правая пятка на полу',20)]
+        home.append(dict(title=title,items=items))
+        items=[]
+        if d in (0,2,5):
+            items=[warm]
+            for i in range(pairs):
+                items.extend([clock(f'Бег · Лёгкий темп, отрезок {i+1} из {pairs}',60),
+                              clock('Ходьба · Спокойное восстановление',90)])
+            items.append(cool)
+        run.append(dict(title='Бег и ходьба' if items else 'Отдых',items=items))
+save_plan('home','Дома со стулом',home)
+save_plan('runwalk','Бег и ходьба',run)
