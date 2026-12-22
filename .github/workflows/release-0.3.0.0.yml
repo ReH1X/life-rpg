@@ -1,0 +1,29 @@
+name: Publish LIFE RPG 0.3.0.0
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/release-0.3.0.0.yml']
+permissions:
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      SOURCE: 6e20e8d0705d13c6c5651fa3d9dfbd8208c58ef7
+      APK: LifeRPG-0.3.0.0.apk
+      TAG: v0.3.0.0
+    steps:
+      - name: Verify and publish signed APK
+        run: |
+          set -eu
+          curl -fsSL --retry 3 "https://raw.githubusercontent.com/$GH_REPO/$SOURCE/releases/$APK" -o "$APK"
+          echo "15fbf1edb2a25f52476be35d86728e7a336cba2f8efe1bfe470c9df5fa927530  $APK" | sha256sum -c -
+          gh release create "$TAG" "$APK" --target "$SOURCE" --prerelease --title "LIFE RPG 0.3.0.0 · First Steps" --notes "Профиль → First Steps. Добавлены хроники и графики, сезонные награды, магазин, персонаж, цели, тренировки, питание и маршруты. Автоматический сброс прогресса отключён.
+          
+          Альфа для основного приложения. Работа с устройствами и восстановление профиля ещё требуют проверки на Android. Экспорт содержит личные данные без шифрования. Чтение через Xiaomi HealthKit недоступно."
+          gh release download "$TAG" -p "$APK" -D verify
+          cmp "$APK" "verify/$APK"
+          gh release view "$TAG" --json url,assets,isPrerelease
