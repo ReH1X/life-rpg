@@ -1,0 +1,16 @@
+name: Test offline season
+on:
+  push:
+    paths: ['app/src/main/assets/season.html','tests/season.py','.github/workflows/season-test.yml']
+permissions:
+  contents: read
+jobs:
+  mobile:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: python3 -m pip install playwright==1.51.0
+      - run: python3 tests/season.py
