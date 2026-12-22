@@ -1,0 +1,162 @@
+<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Шахматы · LIFE RPG</title>
+<style>
+@font-face{font-family:pieces;src:url(data:font/ttf;base64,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A3D+A2/+A27+A2whA2v+A2oRQgVqUwNp/gNofQNnEUIFZv4DZf4DZP4DY/4DYv4DYToDYPoDXgwDXf4DW/4DWv4DWVgKBVn6A1gKA1cWGQVXMgNW/gNVVBUFVUIDVBUDUwEQBVMYA1IUA1FKEwVR/gNQCwNP/gNOTRAFTv4DTRADTP4DS0oTBUv+A0pJEAVKEwNJHQ0FSRADSA0DR/4DRpYDRZYDRP4DQwItBUP6A0K7A0FLA0D+Az/+Az49EgU+FAM9PA8FPRIDPDsNBTxA/w8DOw0DOv4DOf4DODcUBTj6Azc2EAU3FAM2NQsFNhADNQsDNB4DMw0DMjELBTL+AzELAzAvCwUwDQMvCwMuLQkFLhADLQkDLDIDKyolBStkAyopEgUqJQMpEgMoJyUFKEEDJyUDJiULBSYPAyULAyT+AyP+AyIPAyEBEAUhEgMgZAMf+gMeHQ0FHmQDHQ0DHBFCBRz+Axv6AxpCAxkRQgUZ/gMYZAMXFhkFF/4DFgEQBRYZAxX+AxT+AxP+AxIRQgUS/gMRAi0FEUIDEH0DD2QDDv4DDQwWBQ3+AwwBEAUMFgML/gMKEAMJ/gMIAi0FCP4DBxQDBmQDBAEQBQT+A0AVAwItBQP+AwIBEAUCLQMBEAMA/gMBuAFkhY0BKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrACsrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysdATUAuADLAMsAwQCqAJwBpgC4AGYAAABxAMsAoAKyAIUAdQC4AMMBywGJAi0AywCmAPAA0wCqAIcAywOqBAABSgAzAMsAAADZBQIA9AFUALQAnAE5ARQBOQcGBAAETgS0BFIEuATnBM0ANwRzBM0EYARzATMDogVWBaYFVgU5A8UCEgDJAB8AuAHfAHMAugPpAzMDvAREBA4A3wPNA6oA5QOqBAQAAADLAI8ApAB7ALgAFAFvAH8CewJSAI8AxwXNAJoAmgBvAMsAzQGeAdMA8AC6AYMA1QCYAwQCSACeAdUAwQDLAPYAgwNUAn8AAAMzAmYA0wDHAKQAzQCPAJoAcwQABdUBCgD+AisApAC0AJwAAABiAJwAAAAdAy0F1QXVBdUF8AB/AHsAVACkBrgGFAcjAdMAuADLAKYBwwHsBpMAoADTA1wDcQPbAYUEIwSoBEgAjwE5ARQBOQNgAI8F1QGaBhQHIwZmAXkEYARgBGAEewCcAAACdwRgAaoA6QRgB2IAewDFAH8CewAAALQCUgXNAGYAvABmAHcGEADNATsBhQOJAI8AewAAAB0AzQdKBC8AnACcAAAHfQBvAAAAbwM1AGoAbwB7AK4AsgAtA5YAjwJ7APYAgwNUBjcF9gCPAJwE4QJmAI8BjQL2AM0DRAApAGYE7gBzAAAUAACWAAAAAAAHAFoAAwABBAkAAAEwAAAAAwABBAkAAQAWATAAAwABBAkAAgAIAUYAAwABBAkAAwAWATAAAwABBAkABAAWATAAAwABBAkABQAYAU4AAwABBAkABgAUAWYAQwBvAHAAeQByAGkAZwBoAHQAIAAoAGMAKQAgADIAMAAwADMAIABiAHkAIABCAGkAdABzAHQAcgBlAGEAbQAsACAASQBuAGMALgAgAEEAbABsACAAUgBpAGcAaAB0AHMAIABSAGUAcwBlAHIAdgBlAGQALgAKAEMAbwBwAHkAcgBpAGcAaAB0ACAAKABjACkAIAAyADAAMAA2ACAAYgB5ACAAVABhAHYAbQBqAG8AbgBnACAAQgBhAGgALgAgAEEAbABsACAAUgBpAGcAaAB0AHMAIABSAGUAcwBlAHIAdgBlAGQALgAKAEQAZQBqAGEAVgB1ACAAYwBoAGEAbgBnAGUAcwAgAGEAcgBlACAAaQBuACAAcAB1AGIAbABpAGMAIABkAG8AbQBhAGkAbgAKAEQAZQBqAGEAVgB1ACAAUwBhAG4AcwBCAG8AbwBrAFYAZQByAHMAaQBvAG4AIAAyAC4AMwA3AEQAZQBqAGEAVgB1AFMAYQBuAHMAAwAAAAAAAP/YAFoAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAIACAAC//8AAwABAAAADAAAAAAAAAACAAEAAQAGAAEAAAABAAAACgAcAB4AAURGTFQACAAEAAAAAP//AAAAAAAAAAEAAAAKAJIAlAAUREZMVAB6YXJhYgCEYXJtbgCEYnJhaQCEY2FucwCEY2hlcgCEY3lybACEZ2VvcgCEZ3JlawCEaGFuaQCEaGVicgCEa2FuYQCEbGFvIACEbGF0bgCEbWF0aACEbmtvIACEb2dhbQCEcnVucgCEdGZuZwCEdGhhaQCEAAQAAAAA//8AAAAAAAAAAAAAAAAAAQAAAAoA4ADoAFAAPAwAB90AAAAAAoIAAARgAAAF1QAAAAAAAARgAAAAAAAAAAAAAAAAAAAEYAAAAAAAAAFoAAAEYAAAAFUAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAQ4AAAJ2AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABaAAABDgAAAFoAAABaAAABDgAAAAAAAAAAAAABDgAAAFoAAABaAAABDgAAAFoAAABaAAAAWgAAAXIAAABaAAAAWgAAAjgAAPuPAAAAPAAAAAAAAAAAACgACgAKAAAAAAABAAAAAA==)}
+*{box-sizing:border-box}body{margin:auto;max-width:560px;background:#f6f2e8;color:#213b35;font:16px/1.45 system-ui,sans-serif;padding:16px 16px 44px}header,.row{display:flex;align-items:center;justify-content:space-between;gap:7px}header{font-weight:bold;font-size:13px;letter-spacing:1.2px;color:#516c60}h1{font-size:clamp(22px,6vw,29px);line-height:1.15;margin:15px 0 8px}p{margin:8px 0 12px}button,select{font:inherit;color:inherit;cursor:pointer;background:#e6e5d9;border:0;border-radius:12px;padding:11px;touch-action:manipulation}button:disabled{opacity:.42}select{height:46px;padding:0 10px;width:100%;margin-top:8px;background:#fffdf6}small,details{color:#485f56;font-size:14px}details{margin:14px 0;overflow-wrap:anywhere}summary{cursor:pointer;font-weight:600}#board{display:grid;grid-template-columns:repeat(8,1fr);border-radius:8px;overflow:hidden;margin:6px auto 10px;box-shadow:0 4px 12px #20392720;user-select:none;max-width:480px}#board button{height:min(calc((100vw - 32px)/8),60px);padding:0;border-radius:0;background:#f3dfb9;position:relative;font: min(10vw,50px)/1 pieces;color:#142d2a}#board .dark{background:#79988a}#board .white{color:#fffdf2;-webkit-text-stroke:1px #1b322e}#board .last{background:#e8bc69}#board .active{box-shadow:inset 0 0 0 4px #cd7331}#board i{position:absolute;font: bold 10px system-ui;color:#203e34;-webkit-text-stroke:0;bottom:0;right:2px}#board i:first-of-type{top:0;left:2px;right:auto}#board .dot:after{content:'';position:absolute;inset:36%;background:#104f45aa;border-radius:100%}#board .capture:after{inset:3%;border:3px solid #ad5428;background:none}#feedback,#answer{padding:12px;background:#fffcf4;border-radius:12px;margin:10px 0}#answer{background:#dceadd;white-space:pre-line}.row button{flex:1;font-size:14px}.primary,#finish{background:#1b493e;color:white}#finish{width:100%;margin-top:10px}[hidden]{display:none!important}#trail{display:block;min-height:20px}#promo{display:flex;gap:6px;flex-wrap:wrap}
+nav label{display:block;position:relative;background:#fffdf6;padding:10px 24px 10px 12px;border-radius:12px;margin:6px 0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+nav label:after{content:"⌄";position:absolute;right:9px;top:7px;pointer-events:none}
+nav label:focus-within{outline:2px solid #79988a}
+nav select{opacity:0;position:absolute;inset:0;height:100%;margin:0}
+</style>
+<header><span>LIFE RPG　/　ШАХМАТЫ</span><span id="counter"></span></header>
+<nav><label><span id="chLabel"></span><select id="chapter" aria-label="Глава"></select></label><label><span id="qLabel"></span><select id="quest" aria-label="Квест"></select></label></nav>
+<h1></h1><small id="source"></small><p id="goal"></p>
+<div class="row"><b id="turn"></b><small id="number"></small></div>
+<div id="board"></div><div id="promo"></div><small id="trail"></small>
+<div id="feedback" aria-live="polite"></div>
+<div class="row"><button id="restart">Сначала</button><button id="hint">Подсказка</button><button id="reveal">Разбор</button></div>
+<div id="answer" hidden></div><button id="finish" hidden></button>
+<details><summary>Как играть и читать ходы</summary><p>Нажми свою фигуру, затем клетку. Точки показывают доступные ходы, кольца — взятия. Для рокировки передвинь короля на две клетки. Доска поворачивается к играющей стороне.</p>
+K — король, Q — ферзь, R — ладья, B — слон, N — конь. Пешку записывают без буквы. x означает взятие, + шах, # мат, = превращение. O-O — короткая рокировка, O-O-O — длинная. Многоточие после номера обозначает ход чёрных.
+<p id="intro"></p><p id="opening"></p>Вариант показывает одну учебную идею. Другие ходы тоже могут быть сильными. Примеры ответов заранее рассчитаны Stockfish 15.1 при ограниченном поиске.</details>
+<div class="row"><button id="back">Назад</button><button id="next" class="primary">Дальше →</button></div>
+<details id="refs"><summary>Материалы и источники</summary><div id="links"></div></details>
+<script>
+'use strict';
+const data=JSON.parse(new TextDecoder().decode(Uint8Array.from(atob('__DATA__'),x=>x.charCodeAt(0))));
+const $=s=>document.querySelector(s),text=(s,t)=>$(s).textContent=t,qs=data.quests,app=!!data.app;
+let index=0,q,C,k,from,waiting,timer,done={},seen=false;
+try{if(!app)done=JSON.parse(localStorage.getItem('lr-chess-v1')||'{}')}catch(e){}
+const names=['король','ферзь','ладья','слон','конь','пешка'],pcs='kqrbnp',letters='abcdefgh';
+// Support older Android WebView builds without replaceChildren.
+if(!Element.prototype.replaceChildren)Element.prototype.replaceChildren=function(...items){this.textContent='';for(let item of items)this.appendChild(item)};
+function start(i){
+ window.scrollTo(0,0);$('#hint').disabled=false;clearTimeout(timer);index=i;q=qs[i];C=q.chess;k=0;from='';waiting=false;seen=false;
+ let node=data.nodes.find(n=>n.id===q.node);
+ $('nav').hidden=app;$('#refs').hidden=app;$('#next').hidden=app;
+ if(!app){
+ $('#chapter').replaceChildren(...data.nodes.map((n,j)=>new Option((j+1)+' · '+n.title,n.id,false,n.id===q.node)));
+ $('#quest').replaceChildren(...qs.map((a,j)=>[a,j]).filter(([a])=>a.node===q.node).map(([a,j])=>new Option((done[a.id]?'✓ ':'')+a.day+'. '+a.title,j,false,j===i)));
+ text('#chLabel',$('#chapter').selectedOptions[0].text);text('#qLabel',$('#quest').selectedOptions[0].text);$('#back').disabled=i===0;$('#next').disabled=i===qs.length-1;
+ }
+ text('#counter',app?'№ '+q.day:Object.keys(done).length+' / '+qs.length);
+ text('h1',q.title);text('#source',C.src||node.title);text('#goal',q.action);
+ text('#intro',node.lesson);text('#opening',C.start?'Начало партии · '+C.start:'');
+ $('#answer').hidden=$('#finish').hidden=true;$('#promo').replaceChildren();
+ text('#feedback',q.day===1?'Нажми пешку e2, затем поле e4.':node.requires.length===0&&q.day<4?node.lesson:'Выбери фигуру, затем поле для хода.');
+ draw()
+}
+function draw(){
+ const step=C.steps[k],last=k?C.steps[k-1].u:'',s=step.f.split('/').join('').replace(/[1-8]/g,x=>' '.repeat(+x)),board=$('#board');
+ board.replaceChildren();
+ const over=k===C.steps.length-1;
+ text('#turn',over?'Вариант пройден':waiting?'Ответ соперника':C.white?'Ход белых':'Ход чёрных');
+ text('#number',over?'✓':'Ход '+(1+Math.floor(k/2))+' из '+Math.ceil((C.steps.length-1)/2));
+ text('#trail',C.steps.slice(0,k).map(a=>a.m).join('  ·  '));
+ for(let j=0;j<64;j++){
+ let n=C.white?j:63-j,x=n%8,y=7-Math.floor(n/8),sq=letters[x]+(1+y),p=s[n],z=pcs.indexOf(p.toLowerCase()),white=p!==' '&&p===p.toUpperCase(),b=document.createElement('button');
+ b.dataset.square=sq;b.setAttribute('aria-label',sq+(z<0?'':' '+(white?'белые ':'чёрные ')+names[z]));
+ b.className=((x+y)%2?'':'dark ')+(white?'white ':'')+(sq===from?'active ':'')+(last.slice(0,2)===sq||last.slice(2,4)===sq?'last ':'');
+ if(from&&step.opts&&Object.keys(step.opts).some(u=>u.startsWith(from+sq)))b.className+='dot '+(z>=0?'capture':'');
+ if(z>=0)b.append(String.fromCharCode(9818+z));
+ for(let a of [j%8===0?y+1:'',j>=56?letters[x]:'']){let h=document.createElement('i');h.textContent=a;b.append(h)}
+ b.onclick=()=>{if(over||waiting)return;$('#promo').replaceChildren();
+ if(z>=0&&white===C.white){from=from===sq?'':sq;text('#feedback',from?'Выбрано '+sq+'. Куда пойдём?':'Выбери фигуру.');draw();return}
+ if(!from){text('#feedback','Сначала выбери свою фигуру.');return}
+ let list=Object.keys(step.opts).filter(u=>u.startsWith(from+sq));
+ if(!list.length){text('#feedback','Ход '+from+' → '+sq+' запрещён. Проверь путь фигуры и безопасность короля.');return}
+ if(list.length===1)return play(list[0]);
+ text('#feedback','Во что превратить пешку?');
+ for(let u of list){let h=document.createElement('button');h.textContent=names[pcs.indexOf(u[4])];h.onclick=()=>play(u);$('#promo').append(h)}
+ };board.append(b)
+ }
+}
+function play(u){
+ $('#promo').replaceChildren();let a=C.steps[k];from='';
+ if(u!==a.u){let r=a.opts[u];let trap=typeof r==='string'&&r.endsWith('#');text('#feedback',trap?'На этот ход следует мат '+r+'. Найди способ избежать его.':'Ход '+u+' допустим. '+(['мат','ничья'].includes(r)?'Результат — '+r+'. ':'Один из ответов — '+r+'. ')+'В этом задании попробуй другой путь. '+q.action);draw();return}
+ k++;waiting=k<C.steps.length-1;draw();
+ if(!waiting)return finish();
+ text('#feedback','Верно! Соперник отвечает…');
+ timer=setTimeout(()=>{k++;waiting=false;draw();if(k===C.steps.length-1)finish();else text('#feedback','Соперник сыграл '+C.steps[k-1].m+'. Продолжи вариант.')},650)
+}
+const practice=[
+'Поставь эту фигуру в центр и в угол. Назови все доступные ей поля. Повтори ход за другой цвет.',
+'Составь похожую позицию, изменив одно поле. Назови условие, при котором ход перестанет быть законным.',
+'Повтори без подсказки. Для каждого поля вокруг короля назови причину, по которой на него нельзя уйти.',
+'Перед повтором запиши, что угрожает соперник и что изменится, если он ответит иначе. Проверь свой вариант на доске.',
+'Восстанови начало по записи, затем сыграй ещё пять ходов за обе стороны. Объясни, кто борется за центр и где окажутся короли.',
+'Сформулируй план на три хода. Переверни доску мысленно и придумай, как ему помешать.',
+'Определи худшую фигуру каждой стороны. Сравни ход из партии с одним собственным вариантом.',
+'Сыграй окончание за оба цвета. Затем поменяй очередь хода и проверь, изменился ли результат.',
+'Закрой разбор. Воспроизведи комбинацию и найди момент, когда защитник мог свернуть с линии партии.',
+'Отмечай квест после практической части. Сохрани запись партии и ключевой позиции для повторения.'
+];
+function explain(){$('#answer').hidden=false;text('#answer',C.line+'\n\n'+C.why+'\n\nПрактика · '+practice[Number(q.node.slice(1))-1])}
+function finish(){
+ text('#feedback',seen?'Повтори без подсказки, чтобы закрепить.':'Верно! Теперь объясни идею хода.');
+ explain();$('#hint').disabled=true;$('#finish').hidden=false;
+ text('#finish',app?'К записи занятия':done[q.id]?'✓ Практика выполнена':q.day>=186?'Подтвердить выполнение практики':'Понятно · отметить урок');
+}
+$('#finish').onclick=()=>{if(app){document.title='solved';return}done[q.id]=true;try{localStorage.setItem('lr-chess-v1',JSON.stringify(done))}catch(e){text('#feedback','Прогресс доступен только до закрытия страницы.')}
+ text('#counter',Object.keys(done).length+' / '+qs.length);text('#finish','✓ Практика выполнена');let a=$('#quest').selectedOptions[0];if(!a.text.startsWith('✓'))a.text='✓ '+a.text;text('#qLabel',a.text)};
+$('#hint').onclick=()=>{if(waiting||!C.steps[k].u)return;seen=true;from=C.steps[k].u.slice(0,2);draw();text('#feedback','Начни с поля '+from+'. '+q.action)};
+$('#reveal').onclick=()=>{seen=true;explain()};
+$('#chapter').onchange=e=>start(qs.findIndex(a=>a.node===e.target.value));
+$('#quest').onchange=e=>start(+e.target.value);
+$('#back').onclick=()=>app?document.title='exit':start(index-1);
+$('#next').onclick=()=>start(index+1);
+$('#restart').onclick=()=>start(index);
+for(let s of data.sources||[]){let p=document.createElement('p');p.textContent=s;$('#links').append(p)}
+start(0);
+</script><!-- Format: https://www.debian.org/doc/packaging-manuals/copyright-format/1.0/
+Upstream-Name: DejaVu fonts
+Upstream-Author: Stepan Roh <src@users.sourceforge.net> (original author),
+                  see /usr/share/doc/fonts-dejavu-core/AUTHORS for full list
+Source: https://dejavu-fonts.github.io/
+
+Files: *
+Copyright: Copyright (c) 2003 by Bitstream, Inc. All Rights Reserved. 
+ Bitstream Vera is a trademark of Bitstream, Inc.
+ DejaVu changes are in public domain.
+License: bitstream-vera
+ Permission is hereby granted, free of charge, to any person obtaining a copy
+ of the fonts accompanying this license ("Fonts") and associated
+ documentation files (the "Font Software"), to reproduce and distribute the
+ Font Software, including without limitation the rights to use, copy, merge,
+ publish, distribute, and/or sell copies of the Font Software, and to permit
+ persons to whom the Font Software is furnished to do so, subject to the
+ following conditions:
+ .
+ The above copyright and trademark notices and this permission notice shall
+ be included in all copies of one or more of the Font Software typefaces.
+ .
+ The Font Software may be modified, altered, or added to, and in particular
+ the designs of glyphs or characters in the Fonts may be modified and
+ additional glyphs or characters may be added to the Fonts, only if the fonts
+ are renamed to names not containing either the words "Bitstream" or the word
+ "Vera".
+ .
+ This License becomes null and void to the extent applicable to Fonts or Font
+ Software that has been modified and is distributed under the "Bitstream
+ Vera" names.
+ .
+ The Font Software may be sold as part of a larger software package but no
+ copy of one or more of the Font Software typefaces may be sold by itself.
+ .
+ THE FONT SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS
+ OR IMPLIED, INCLUDING BUT NOT LIMITED TO ANY WARRANTIES OF MERCHANTABILITY,
+ FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT OF COPYRIGHT, PATENT,
+ TRADEMARK, OR OTHER RIGHT. IN NO EVENT SHALL BITSTREAM OR THE GNOME
+ FOUNDATION BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, INCLUDING
+ ANY GENERAL, SPECIAL, INDIRECT, INCIDENTAL, OR CONSEQUENTIAL DAMAGES,
+ WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF
+ THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM OTHER DEALINGS IN THE
+ FONT SOFTWARE.
+ .
+ Except as contained in this notice, the names of Gnome, the Gnome
+ Foundation, and Bitstream Inc., shall not be used in advertising or
+ otherwise to promote the sale, use or other dealings in this Font Software
+ without prior written authorization from the Gnome Foundation or Bitstream
+ Inc., respectively. For further information, contact: fonts at gnome dot
+ org.
+
+ --></html>
