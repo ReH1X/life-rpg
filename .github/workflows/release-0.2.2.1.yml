@@ -19,7 +19,7 @@ jobs:
       - name: Verify and publish signed APK
         run: |
           set -eu
-          gh api -H 'Accept: application/vnd.github.raw+json' "repos/$GH_REPO/contents/releases/$APK?ref=$SOURCE" > "$APK"
+          curl -fsSL --retry 3 "https://raw.githubusercontent.com/$GH_REPO/$SOURCE/releases/$APK" -o "$APK"
           echo "ae4ef1749253c26ed141d312d8039eb41643c59415469d83db9b9ce241da4bb4  $APK" | sha256sum -c -
           gh release create "$TAG" "$APK" --target "$SOURCE" --prerelease --title "LIFE RPG 0.2.2.1 · Навыки" --notes "Добавлены 12 карточек будущих навыков. Цвет зависит от примерного времени на освоение основ. Пока карточки нельзя закреплять или проходить.
 
