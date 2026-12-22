@@ -1,0 +1,38 @@
+package dev.liferpg.pilot
+
+import android.app.Activity
+import android.content.Intent
+import java.util.concurrent.TimeUnit.MILLISECONDS
+// SDK_IMPORTS
+
+// Optional binding based on the HyperOS client guide. Actual SDK required for validation.
+class RegisteredMiSource : MiSource {
+    override fun authorize(activity: Activity): Intent =
+        SettingController().getAuthorizationIntent(activity)
+
+    override fun read(activity: Activity, range: MiSteps, callback: MiSource.Callback) {
+        val request = ReadOptions.Builder()
+            .read(DataType.DT_CONTINUOUS_STEPS_DELTA)
+            .setTimeRange(range.start, range.end, MILLISECONDS)
+            .build()
+        MiHealthKit.getDataController(activity).read(request)
+            .addOnSuccessListener { reply ->
+                val total = try {
+                    for (set in reply.getSampleSets()) {
+                        for (point in set.getSamplePoints()) {
+                            range.add(point.getStartTime(MILLISECONDS), point.getEndTime(MILLISECONDS),
+                                point.getValue(Field.FIELD_STEPS_DELTA).asIntValue())
+                        }
+                    }
+                    range.result()
+                } catch (e: Exception) {
+                    callback.finish(null, "Проверь данные Xiaomi. Есть неполные или пересекающиеся интервалы.")
+                    return@addOnSuccessListener
+                }
+                callback.finish(total, null)
+            }
+            .addOnFailureListener {
+                callback.finish(null, "Не удалось прочитать шаги. Проверь аккаунт Xiaomi и разрешение на чтение шагов.")
+            }
+    }
+}

@@ -6,12 +6,36 @@ android {
         applicationId 'dev.liferpg.block'
         minSdk 26
         targetSdk 34
-        versionCode 19
-        versionName '0.2.3.0'
+        versionCode 20
+        versionName '0.2.3.1'
     }
     compileOptions {
         sourceCompatibility JavaVersion.VERSION_17
         targetCompatibility JavaVersion.VERSION_17
     }
     buildTypes { debug { applicationIdSuffix '.local' } }
+}
+
+// A normal build has no dependency on Xiaomi binaries or an XMS account.
+def xms = providers.gradleProperty("XMS_APP_ID").orNull
+if (xms != null) {
+    if (!(xms ==~ /[A-Za-z0-9._-]+/) || !rootProject.file("xiaomi/generated/RegisteredMiSource.kt").isFile()) {
+        throw new GradleException("Check XMS_APP_ID and run python3 xiaomi/prepare.py with the official SDK")
+    }
+    apply plugin: "org.jetbrains.kotlin.android"
+    repositories { google(); mavenCentral() }
+    android {
+        kotlinOptions { jvmTarget = "17" }
+        sourceSets.main.java.srcDir(rootProject.file("xiaomi/generated"))
+        defaultConfig {
+            resValue "string", "xiaomi_app_id", xms
+        }
+        buildTypes.release.manifestPlaceholders = [xmsDebug:"false"]
+        buildTypes.debug.manifestPlaceholders = [xmsDebug:"true"]
+        sourceSets.release.manifest.srcFile(rootProject.file("xiaomi/AndroidManifest.xml"))
+        sourceSets.debug.manifest.srcFile(rootProject.file("xiaomi/AndroidManifest.xml"))
+    }
+    dependencies {
+        implementation fileTree(dir: rootProject.file("xiaomi/sdk"), include: ["*.aar","*.jar"])
+    }
 }

@@ -274,6 +274,11 @@ public class MainActivity extends Activity {
     }
     protected void onActivityResult(int request,int result,android.content.Intent data){
         super.onActivityResult(request,result,data);
+        if(request==MI_AUTH){
+            if(result==RESULT_OK)readMi(true);
+            else toast("Доступ Xiaomi не подтверждён. Источник сохранён.");
+            return;
+        }
         if(request==45){
             if(result!=RESULT_OK)return;
             android.net.Uri uri=data==null?null:data.getData();
@@ -485,7 +490,7 @@ public class MainActivity extends Activity {
                 }
                 if(t.pages-q.books.getOrDefault(book,0)+value>1440){n.setError("Суммарно не больше 1440 минут в день");return;}
                 q.book(name,value);
-            }else {if(linked()){dialog.dismiss();show();return;}prefs.edit().putString(key("manualDate"),dateShown).apply();q.pedometer(value);}
+            }else {if(linked()){dialog.dismiss();show();return;}if(miPending){ticket++;miPending=false;}prefs.edit().putString(key("manualDate"),dateShown).apply();q.pedometer(value);}
             if(goals)q.save();
             dialog.dismiss();show();
         });
@@ -603,14 +608,14 @@ public class MainActivity extends Activity {
         name.setLayoutParams(new LinearLayout.LayoutParams(-2,-2));
         View dot=new View(this);dot.setBackground(shape(connected?0xff26aa58:0xffdb4444));
         LinearLayout.LayoutParams dotLp=new LinearLayout.LayoutParams(dp(11),dp(11));dotLp.leftMargin=dp(9);title.addView(dot,dotLp);
-        TextView access=text(title,"Health Connect  ›",14,ACCENT);
+        TextView access=text(title,(miSelected()?"Xiaomi HealthKit":connected?"Health Connect":"Источники")+"  ›",14,ACCENT);
         access.setGravity(Gravity.END|Gravity.CENTER_VERTICAL);access.setMinHeight(dp(48));
         access.setLayoutParams(new LinearLayout.LayoutParams(0,-2,1));
-        title.setContentDescription(connected?"Шаги, Health Connect подключён":"Шаги, Health Connect не подключён");
+        title.setContentDescription("Шаги, выбрать источник");
         title.setOnClickListener(v->health());
         text(steps,t.steps+" / "+t.stepGoal+" шагов",17,INK);bar(steps,t.steps,t.stepGoal);
         if(!connected&&q.estimate>0&&!q.manual)text(steps,"Тренировка · ≈ "+q.estimate+" шагов",14,GRAY);
-        button(steps,connected?"Шаги из Health Connect":"Ввести итог с шагомера",v->{if(!linked())editQuest(q,"steps","");});
+        button(steps,connected?(miSelected()?"Шаги из Xiaomi HealthKit":"Шаги из Health Connect"):"Ввести итог с шагомера",v->{if(!linked())editQuest(q,"steps","");});
         Button manual=(Button)steps.getChildAt(steps.getChildCount()-1);
         if(connected){manual.setEnabled(false);manual.setTextColor(0xff414449);manual.setBackground(shape(0xffd5d7da));}
         skillToday();
@@ -1268,9 +1273,77 @@ public class MainActivity extends Activity {
     boolean allowed(int i){return checkSelfPermission(perm(i))==0;}
     private int ticket;
     private boolean stepState;
-    private boolean linked(){return prefs.getBoolean(key("connected"),false)&&available()&&allowed(0);}
+    private boolean linked(){return miSelected()?miReady&&MiSource.service(this):prefs.getBoolean(key("connected"),false)&&available()&&allowed(0);}
     private boolean available(){return android.os.Build.VERSION.SDK_INT>=34&&Tracker.supported(this);}
+    private static final int MI_AUTH=73;
+    private final MiSource mi=MiSource.load();
+    private boolean miReady,miPending;
+    private String miStatus="Нет свежих данных";
+    private boolean miSelected(){return prefs.getBoolean(key("xiaomi"),false);}
     private void health(){
+        LinearLayout list=new LinearLayout(this);
+        Dialog dialog=sheet("Источник шагов",list);
+        boolean service=MiSource.service(this);
+        text(list,"Xiaomi HealthKit",20,INK);
+        text(list,service?"Системная служба обнаружена":"Системная служба не обнаружена или отключена",15,GRAY);
+        if(!service)text(list,"Нужен Xiaomi с HyperOS 4.0 или новее. Поддерживаемый регион — материковый Китай.",15,GRAY);
+        else if(mi==null)text(list,"В этой сборке нет SDK и регистрации Xiaomi. Чтение шагов недоступно.",15,GRAY);
+        else{
+            text(list,"Только шаги с полуночи по Москве. После успешного чтения итог заменит прежнее значение за сегодня.",15,GRAY);
+            if(miSelected())text(list,miStatus,16,INK);
+            button(list,miSelected()?"Обновить шаги":"Разрешить чтение шагов",v->{
+                dialog.dismiss();
+                if(miSelected())readMi(true);
+                else try{startActivityForResult(mi.authorize(this),MI_AUTH);}
+                catch(RuntimeException|LinkageError ex){toast("Не удалось открыть авторизацию Xiaomi");}
+            });
+        }
+        if(miSelected())link(list,"Отключить Xiaomi",v->{
+            ticket++;miReady=miPending=false;miStatus="Нет свежих данных";
+            prefs.edit().remove(key("xiaomi")).apply();dialog.dismiss();show();
+        });
+        text(list,"Другие источники",20,INK);
+        if(miPending)text(list,"Идёт чтение шагов…",15,GRAY);
+        else if(!miSelected())link(list,"Health Connect  ›",v->{dialog.dismiss();googleHealth();});
+        else text(list,"Для смены источника отключи Xiaomi.",15,GRAY);
+        text(list,linked()?"После отключения синхронизации станет доступен ручной ввод.":"Шаги можно внести вручную на вкладке заданий.",15,GRAY);
+        link(list,"Закрыть",v->dialog.dismiss());
+        present(dialog);
+    }
+    private void readMi(boolean explicit){
+        if(miPending)return;
+        if(mi==null||!MiSource.service(this)){
+            miReady=false;
+            if(explicit)toast("Служба Xiaomi недоступна");
+            return;
+        }
+        miPending=true;
+        int token=++ticket;
+        reportHealth=false;
+        java.time.Instant now=java.time.Instant.now();
+        String date=GameDay.at(now).toString();
+        MiSource.Callback callback=(steps,error)->runOnUiThread(()->{
+            if(token!=ticket||!miPending||isFinishing()||isDestroyed())return;
+            miPending=false;
+            if(!day().equals(date)){miReady=false;show();return;}
+            if(error!=null||steps==null){
+                miReady=false;
+                miStatus=error!=null?error:"За сегодня нет данных. Прежний итог сохранён.";
+                if(explicit)toast(miStatus);
+            }else{
+                miReady=true;
+                miStatus="Шаги за сегодня · "+steps;
+                prefs.edit().putBoolean(key("xiaomi"),true).remove(key("connected")).apply();
+                received(token,date,steps,miStatus);
+                if(explicit)toast(miStatus);
+            }
+            if(!sport&&moving==null&&(popup==null||!popup.isShowing())&&tab==0&&!inSkills&&stepState!=linked())show();
+        });
+        getWindow().getDecorView().postDelayed(()->callback.finish(null,"Xiaomi не ответила. Повтори попытку."),15000);
+        try{mi.read(this,new MiSteps(now),callback);}
+        catch(RuntimeException|LinkageError e){callback.finish(null,"Ошибка SDK Xiaomi");}
+    }
+    private void googleHealth(){
         LinearLayout b=new LinearLayout(this);Dialog d=sheet("Health Connect",b);
         if(!available()){
             text(b,"Нужен Android 14 или новее с системным Health Connect. Пока можно внести шаги вручную.",16,INK);
@@ -1299,7 +1372,7 @@ public class MainActivity extends Activity {
     private boolean anyPermission(){for(int i=0;i<permissions.length;i++)if(allowed(i))return true;return false;}
     @Override public void onRequestPermissionsResult(int code,String[] p,int[] grants){
         super.onRequestPermissionsResult(code,p,grants);
-        if(code==49){
+        if(code==49&&!miSelected()&&!miPending){
             prefs.edit().putBoolean(key("connected"),anyPermission()).apply();
             show();if(anyPermission())syncHealth(true);else toast("Доступ не выдан. Проверь разрешения Health Connect");
         }
@@ -1307,6 +1380,8 @@ public class MainActivity extends Activity {
     private String snapshot="Обновление…";
     private boolean reportHealth;
     private void syncHealth(boolean explicit){
+        if(miPending)return;
+        if(miSelected()){readMi(explicit);return;}
         if(!prefs.getBoolean(key("connected"),false)||!available())return;
         if(!anyPermission()){snapshot="Разрешения отозваны";return;}
         reportHealth|=explicit;
@@ -1324,7 +1399,7 @@ public class MainActivity extends Activity {
                 if(moving==null&&!sport&&!inSkills&&tab!=2&&(popup==null||!popup.isShowing()))show();
             }
         }
-        if(reportHealth){reportHealth=false;health();}
+        if(reportHealth){reportHealth=false;googleHealth();}
     }
     private final String[] nutrients={"Ккал","Белки","Жиры","Углеводы"};
     private final int[] defaults={3000,170,92,373};
