@@ -1,0 +1,29 @@
+name: Publish LIFE RPG 0.2.2.1
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/release-0.2.2.1.yml']
+permissions:
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      SOURCE: 423069a6fe6cbc99bbde2b76e1e73ebbb2dc0799
+      APK: LifeRPG-0.2.2.1.apk
+      TAG: v0.2.2.1
+    steps:
+      - name: Verify and publish signed APK
+        run: |
+          set -eu
+          gh api -H 'Accept: application/vnd.github.raw+json' "repos/$GH_REPO/contents/releases/$APK?ref=$SOURCE" > "$APK"
+          echo "ae4ef1749253c26ed141d312d8039eb41643c59415469d83db9b9ce241da4bb4  $APK" | sha256sum -c -
+          gh release create "$TAG" "$APK" --target "$SOURCE" --prerelease --title "LIFE RPG 0.2.2.1 · Навыки" --notes "Добавлены 12 карточек будущих навыков. Цвет зависит от примерного времени на освоение основ. Пока карточки нельзя закреплять или проходить.
+
+          **Внимание.** При первом запуске новой альфа-версии сбрасывается тестовый прогресс. Сборка для основного приложения, не для Minsk."
+          gh release download "$TAG" -p "$APK" -D verify
+          cmp "$APK" "verify/$APK"
+          gh release view "$TAG" --json url,assets,isPrerelease
