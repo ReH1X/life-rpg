@@ -82,7 +82,7 @@ public class MainActivity extends Activity {
         prefs=getSharedPreferences("profiles",MODE_PRIVATE);
         // dev6 saved the selected local slot. Never expose a selector or accept a slot via intents.
         player=prefs.getInt("current",1)==2?2:1;
-        PilotReset.apply(this,journal,prefs,player,day());
+        // Profile data survives updates.
         theme();
         show();
     }
@@ -274,6 +274,7 @@ public class MainActivity extends Activity {
     }
     protected void onActivityResult(int request,int result,android.content.Intent data){
         super.onActivityResult(request,result,data);
+        if(request==88){owner=-1;library=null;show();return;}
         if(request==MI_AUTH){
             if(result==RESULT_OK)readMi(true);
             else toast("Доступ Xiaomi не подтверждён. Источник сохранён.");
@@ -296,6 +297,8 @@ public class MainActivity extends Activity {
         catch(Exception ex){toast("Не удалось открыть файл программы");}
     }
     private void trainingCard(){
+        link(root,"Конструктор и рекорды   ›",v->season("sport"));
+        link(root,"Маршрут и датчики   ›",v->season("map"));
         if(prefs.getInt(key("archives"),0)>0)link(root,"Прошлые блоки",v->history());
         LinearLayout b=card();
         if(block==null){
@@ -526,6 +529,20 @@ public class MainActivity extends Activity {
             ((ProgressBar)stats.getChildAt(stats.getChildCount()-1)).setProgressTintList(android.content.res.ColorStateList.valueOf(PAPER));
             text(stats,level[1]+" / "+level[2]+" XP",15,PAPER);
         }
+        try{
+            JSONObject seasonData=new JSONObject(prefs.getString(key("season"),"{}"));
+            String title=seasonData.optString("title","");
+            if(!title.isEmpty())text(stats,title,17,PAPER);
+            JSONArray pins=seasonData.optJSONArray("pins");
+            if(pins!=null){
+                String[] groups={"Шаги","Чтение","Занятия","Квесты","Серия","Практика","Подходы","Путь","Вода","Цели","Замеры","Задания"};
+                for(int i=0;i<Math.min(3,pins.length());i++){
+                    int id=pins.optInt(i,-1);
+                    if(id>=0&&id<120)text(stats,"★ "+groups[id/10]+" · ступень "+(id%10+1),14,PAPER);
+                }
+            }
+        }catch(JSONException ignored){}
+        button(root,"First Steps   ·   Сезон и хроники",v->season("home"));
         LinearLayout character=card();
         text(character,"Персонаж",21,INK);
         link(character,"Характеристики   ›",v->traits(q,workouts));
@@ -550,6 +567,7 @@ public class MainActivity extends Activity {
     private void achievementScreen(Quests q){
         link(root,"‹  Профиль",v->closeAchievements());
         text(root,"Достижения",29,INK);
+        link(root,"Коллекция сезона   ›",v->season("badges"));
         int workouts=prefs.getInt(key("earnedSessions"),0)+(block==null?0:finished());
         badge("Первая сотня",q.totalPages,"мин чтения",100,300,600,1500,3000,6000);
         badge("Дальний путь",q.totalSteps,"шагов",100000,250000,500000,1000000,2500000,5000000);
@@ -683,6 +701,26 @@ public class MainActivity extends Activity {
             for(SkillRun r:dailySkills())if(!r.dailyMet(dateShown))practiced=false;
         }catch(Exception e){toast("Не удалось проверить курс");}
         q.sync(linked()?0:StepSource.estimate(calculated,dateShown,prefs.getString(key("healthDate"),""),prefs.getString(key("manualDate"),"")),ready,practiced);
+        try{
+            int all=0,chess=0,books=0;
+            for(SkillRun r:skills().list.values()){
+                int n=r.count();all+=n;
+                if(r.p.id.equals("life.skills.chess"))chess=n;
+                if(r.p.id.equals("life.crafts.bookcraft"))books=n;
+            }
+            int sessions=prefs.getInt(key("earnedSessions"),0)+(block==null?0:finished());
+            boolean read=q.today.pages>=q.today.pageGoal,walk=q.today.steps>=q.today.stepGoal&&q.today.baseline<q.today.stepGoal;
+            int[] scores=Growth.scores(sessions,strengthCount(),q.readDays+(read?1:0),q.walkDays+(walk?1:0),q.bothDays+(read&&walk?1:0),all,chess,books);
+            JSONObject snap=new JSONObject().put("steps",q.today.steps).put("read",q.today.pages).put("xp",q.xp+sessions*30)
+                .put("gold",q.gold+sessions*50).put("train",sessions).put("quests",all).put("streak",q.fullRun.best)
+                .put("total",q.totalSteps).put("minutes",q.totalPages).put("stats",new JSONArray(scores))
+                .put("names",new JSONArray(Growth.names)).put("full",q.fullRun.current>0&&q.today.complete(ready,practiced));
+            String k=key("seasonDay:"+dateShown);
+            if(!snap.toString().equals(prefs.getString(k,""))){
+                prefs.edit().putString(k,snap.toString()).apply();
+                SeasonWidget.refresh(this);
+            }
+        }catch(Exception e){android.util.Log.w("LIFE","Season snapshot unavailable");}
         nav(frame);
         if(inSkills)skillsScreen();else if(profile)profileScreen(q);else if(tab==1)trainingCard();else if(tab==2)food();else todayScreen(q);
     }
@@ -832,6 +870,7 @@ public class MainActivity extends Activity {
         try{
             if(selected==null){
                 text(root,"Навыки",30,INK);
+                link(root,"Мои ветки и таймер   ›",v->season("skills"));
                 if(!skills().list.containsKey("life.crafts.bookcraft")){
                     LinearLayout built=card();
                     text(built,"Книжное ремесло",21,INK);
@@ -1214,6 +1253,10 @@ public class MainActivity extends Activity {
         }
         return n;
     }
+    private void season(String page){
+        ticket++;reportHealth=false;miPending=false;
+        startActivityForResult(new Intent(this,Season.class).putExtra("page",page).putExtra("player",player),88);
+    }
     private void traits(Quests q,int workouts){
         try{
             int all=0,chess=0,books=0;
@@ -1407,6 +1450,7 @@ public class MainActivity extends Activity {
         return String.format(Locale.getDefault(),"%.0f ккал · Б %.1f · Ж %.1f · У %.1f",a.optDouble(3)*factor,a.optDouble(4)*factor,a.optDouble(5)*factor,a.optDouble(6)*factor);
     }
     private void food(){
+        link(root,"Вода, продукты и замеры   ›",v->season("food"));
         String field="meals:"+dateShown;
         JSONArray list=entries(field);double[] total=new double[4];
         for(int i=0;i<list.length();i++){
@@ -1415,12 +1459,17 @@ public class MainActivity extends Activity {
         }
         LinearLayout budget=card();
         text(budget,"Питание за сегодня",22,INK);
+        boolean planned=block!=null&&index>=0&&index<56&&!block.days[index].steps.isEmpty()&&!sick(index);
+        boolean alternate=planned&&prefs.getBoolean(key("splitFood"),false);
+        if(alternate)text(budget,"Цели тренировочного дня",15,GRAY);
         for(int j=0;j<4;j++){
-            int target=prefs.getInt(key("goalFood"+j),defaults[j]);
+            int target=prefs.getInt(key((alternate?"trainingFood":"goalFood")+j),defaults[j]);
             text(budget,nutrients[j]+"    "+Math.round(total[j])+" / "+target+(j==0?"":" г"),16,INK);
             bar(budget,(int)Math.round(total[j]),target);
         }
-        link(budget,"Изменить цели",v->foodForm(true));
+        link(budget,"Обычные цели",v->foodForm(true));
+        link(budget,"Цели в дни тренировок",v->foodForm(true,true));
+        if(prefs.getBoolean(key("splitFood"),false))link(budget,"Отключить смену целей",v->{prefs.edit().remove(key("splitFood")).apply();show();});
         button(budget,"Записать своё блюдо",v->foodForm(false));
         for(int i=0;i<list.length();i++){
             int pos=i;JSONArray row=list.optJSONArray(i);
@@ -1470,13 +1519,15 @@ public class MainActivity extends Activity {
         String field="meals:"+dateShown;
         saveEntries(field,entries(field).put(row));show();
     }
-    private void foodForm(boolean targets){
-        LinearLayout b=new LinearLayout(this);Dialog d=sheet(targets?"Цели на день":"Своё блюдо",b);
+    private void foodForm(boolean targets){foodForm(targets,false);}
+    private void foodForm(boolean targets,boolean planDay){
+        String goalKey=planDay?"trainingFood":"goalFood";
+        LinearLayout b=new LinearLayout(this);Dialog d=sheet(planDay?"Дни тренировок":targets?"Цели на день":"Своё блюдо",b);
         EditText name=targets?null:input(b,"Название","");
         EditText[] fields=new EditText[4];
         for(int i=0;i<4;i++){
             text(b,nutrients[i]+(i==0?"":" · г"),15,GRAY);
-            fields[i]=input(b,"0",targets?""+prefs.getInt(key("goalFood"+i),defaults[i]):"");
+            fields[i]=input(b,"0",targets?""+prefs.getInt(key(goalKey+i),prefs.getInt(key("goalFood"+i),defaults[i])):"");
             fields[i].setInputType(InputType.TYPE_CLASS_NUMBER);
         }
         button(b,"Сохранить",v->{
@@ -1487,9 +1538,9 @@ public class MainActivity extends Activity {
                 String s=fields[i].getText().toString().trim();
                 if(!s.matches("[0-9]{1,5}")||(targets||i==0)&&Integer.parseInt(s)==0){fields[i].setError("Проверь значение");return;}
                 int n=Integer.parseInt(s);
-                if(targets)editor.putInt(key("goalFood"+i),n);else row.put(n);
+                if(targets)editor.putInt(key(goalKey+i),n);else row.put(n);
             }
-            d.dismiss();if(targets){editor.apply();show();}else addMeal(row);
+            d.dismiss();if(targets){if(planDay)editor.putBoolean(key("splitFood"),true);editor.apply();show();}else addMeal(row);
         });
         present(d);
     }
