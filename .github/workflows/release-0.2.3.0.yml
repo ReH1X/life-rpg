@@ -1,0 +1,29 @@
+name: Publish LIFE RPG 0.2.3.0
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/release-0.2.3.0.yml']
+permissions:
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      SOURCE: b756fad7603f15c21f44346ababbefd45b9f03ab
+      APK: LifeRPG-0.2.3.0.apk
+      TAG: v0.2.3.0
+    steps:
+      - name: Verify and publish signed APK
+        run: |
+          set -eu
+          curl -fsSL --retry 3 "https://raw.githubusercontent.com/$GH_REPO/$SOURCE/releases/$APK" -o "$APK"
+          echo "4bd6a225395c1abcab261224e3fb46c2063241e71825a027dc8ae6fdbb33432f  $APK" | sha256sum -c -
+          gh release create "$TAG" "$APK" --target "$SOURCE" --prerelease --title "LIFE RPG 0.2.3.0 · Достижения и тренировки" --notes "В профиле появились 35 ступеней в шести достижениях. Нажмите на карточку, чтобы увидеть прогресс. В спорте доступны три программы с предпросмотром. Новые планы — «Дома со стулом» и «Бег и ходьба». Активный план после обновления начинается с первого дня.
+
+          **Внимание.** При первом запуске новой альфа-версии сбрасывается тестовый прогресс. Сборка для основного приложения, не для Minsk."
+          gh release download "$TAG" -p "$APK" -D verify
+          cmp "$APK" "verify/$APK"
+          gh release view "$TAG" --json url,assets,isPrerelease
