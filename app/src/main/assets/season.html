@@ -3,7 +3,7 @@
 </style><header><button onclick="back()">‹ Назад</button><b>FIRST STEPS</b><span id="cash"></span></header><main id="app"></main><aside id="msg"></aside><script>
 'use strict'
 const $=id=>document.getElementById(id),B=JSON.parse(Life.load()),D=Life.today(),days=B.days,S=Object.assign({log:[],skills:[],sessions:[],water:{},measures:[],products:[],recipes:[],plan:{},sets:[],goals:[],routes:[],claimed:[],owned:[],pins:[],spent:0,coins:0,gear:0,notes:[],photos:[],weekly:[],perks:[]},B.state)
-const q=days[D]||Object.values(days).pop()||{},esc=x=>String(x??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';'),sum=(a,f)=>a.reduce((n,x)=>n+Number(f(x)||0),0),unique=a=>new Set(a).size,fmt=n=>Math.round(n).toLocaleString('ru-RU'),date=n=>new Date(Date.parse(D)+86400000*n).toISOString().slice(0,10),week=date(-((new Date(D).getUTCDay()+6)%7)),act=(k,a='')=>Life.action(k,String(a)),gold=()=>Math.max(0,(q.gold||0)+S.coins-S.spent)
+const q=days[D]||Object.values(days).pop()||{},esc=x=>String(x??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';'),sum=(a,f)=>a.reduce((n,x,i)=>n+Number(f(x,i)||0),0),unique=a=>new Set(a).size,fmt=n=>Math.round(n).toLocaleString('ru-RU'),date=n=>new Date(Date.parse(D)+86400000*n).toISOString().slice(0,10),week=date(-((new Date(D).getUTCDay()+6)%7)),act=(k,a='')=>Life.action(k,String(a)),gold=()=>Math.max(0,(q.gold||0)+S.coins-S.spent)
 let page=B.page||'home',handlers=[],timer,span=7,metric='steps',angle=-25,group=0,search='',track=false,route=[],sensor='—',pulse='—',toastId,recipe=[],selectedSkill=0
 function say(t){$('msg').textContent=t;clearTimeout(toastId);toastId=setTimeout(()=>$('msg').textContent='',3500)}
 function btn(t,fn,primary=false){return '<button class="'+(primary?'primary':'')+'" data-n="'+(handlers.push(fn)-1)+'">'+esc(t)+'</button>'}
@@ -16,7 +16,7 @@ function fold(t,b){return '<details><summary>'+esc(t)+'</summary>'+b+'</details>
 function progress(n,m){return '<progress max="'+m+'" value="'+Math.min(n,m)+'"></progress><small>'+fmt(n)+' / '+fmt(m)+'</small>'}
 function save(){if(!Life.save(JSON.stringify(S)))throw Error('Не удалось сохранить. Освободи место в хрониках.')}
 function update(t){if(t)S.log.unshift([D,t]);save();render();if(t)say(t)}
-function go(to){page=to;scrollTo(0,0);render()}
+function go(to){if(page==='map'&&to!=='map'&&track)act('gps');page=to;scrollTo(0,0);render()}
 function back(){if(page==='home'||page===B.page)act('close');else go('home')}
 document.addEventListener('click',e=>{let b=e.target.closest('[data-n]');if(!b)return;try{if(D!==Life.today()){say('Новый день. Открой раздел заново');return}if(S.haptic&&navigator.vibrate)navigator.vibrate(15);handlers[b.dataset.n]()}catch(err){say(err.message)}})
 const pages={hero:'Персонаж',badges:'Достижения',skills:'Дерево навыков',goals:'Цели года',shop:'Инвентарь',sport:'Тренировки',food:'Питание',body:'Замеры',map:'Исследование',history:'Хроники',settings:'Настройки'}
@@ -33,7 +33,7 @@ function collection(){let a=badges();return '<small>Выбери ступень,
 let rows=a.slice(i*10,i*10+10);return fold(rows[0].label+' · '+rows.filter(x=>S.claimed.includes(x.id)).length+'/10',rows.map(x=>{
 let got=S.claimed.includes(x.id),pin=S.pins.includes(x.id),reward=(x.k+1)*10
 if(!got&&x.k===9&&x.v<x.max)return '<p>◇ Скрытое достижение</p>'
-return '<p class="'+(x.k>=6?'rare':'')+'">'+['Обычное','Редкое','Эпическое','Легендарное'][Math.floor(x.k/3)]+' · '+fmt(x.max)+'</p>'+(got?btn(pin?'★ Открепить':'☆ Закрепить',()=>{if(pin)S.pins=S.pins.filter(n=>n!==x.id);else if(S.pins.length<3)S.pins.push(x.id);else throw Error('Уже закреплено три');update()}):x.v>=x.max?btn('Забрать +'+reward,()=>{if(S.claimed.includes(x.id))return;S.claimed.push(x.id);S.coins+=reward;if(S.sound&&window.AudioContext){let ctx=new AudioContext(),o=ctx.createOscillator(),g=ctx.createGain();g.gain.value=.06;o.connect(g);g.connect(ctx.destination);o.frequency.value=660;o.start();o.stop(ctx.currentTime+.18);o.onended=()=>ctx.close()}update('Открыто · '+x.name)},true):progress(x.v,x.max))
+return '<p class="'+(x.k>=6?'rare':'')+'">'+['👣','📖','🏋','🧩','🔥','⏱','🛡','🗺','💧','🎯','📏','⭐'][i]+' '+['Обычное','Редкое','Эпическое','Легендарное'][Math.floor(x.k/3)]+' · '+fmt(x.max)+'</p>'+(got?btn(pin?'★ Открепить':'☆ Закрепить',()=>{if(pin)S.pins=S.pins.filter(n=>n!==x.id);else if(S.pins.length<3)S.pins.push(x.id);else throw Error('Уже закреплено три');update()}):x.v>=x.max?btn('Забрать +'+reward,()=>{if(S.claimed.includes(x.id))return;S.claimed.push(x.id);S.coins+=reward;if(S.sound&&window.AudioContext){let ctx=new AudioContext(),o=ctx.createOscillator(),g=ctx.createGain();g.gain.value=.06;o.connect(g);g.connect(ctx.destination);o.frequency.value=660;o.start();o.stop(ctx.currentTime+.18);o.onended=()=>ctx.close()}update('Открыто · '+x.name)},true):progress(x.v,x.max))
 }).join(''))}).join('')}
 const equipment=['Лесной плащ','Охра','Ледяная сталь','Аметист','Рубиновая броня','Золото рассвета'],colors=['#35966c','#ca7731','#6fa5bd','#906ad2','#ba4057','#ebbe47']
 function shop(){let pass=Math.floor(S.claimed.length/5),opened=S.chests||0
@@ -66,10 +66,13 @@ const groups={
 'Кардио':['Ходьба','Быстрая ходьба','Ходьба в гору','Скандинавская ходьба','Ходьба по лестнице','Марш на месте','Лёгкий бег','Интервальный бег','Бег на дорожке','Бег по пересечённой местности','Велотренажёр','Велосипед','Эллипс','Гребной тренажёр','Степпер','Скакалка','Плавание кролем','Плавание брассом','Беговые лыжи','Танцы'],
 'Подвижность':['Повороты головы','Наклоны головы','Круги руками','Круги локтями','Круги кистями','Сгибание пальцев','Круги стопой','Перекаты с пятки на носок','Подъём носков','Повороты грудного отдела','Кошка-корова','Круги тазом','Перекаты 90/90','Растяжка икр','Растяжка квадрицепса','Растяжка задней поверхности бедра','Растяжка груди у стены','Растяжка трицепса','Растяжка предплечья','Бабочка сидя'],
 'Баланс':['Стойка на одной ноге','Тандемная стойка','Тандемная ходьба','Ходьба на пятках','Ходьба на носках','Боковая ходьба','Ходьба назад','Перенос веса в сторону','Перенос веса вперёд','Баланс на подушке','Поза дерева','Поза горы','Поза стула','Воин I','Воин II','Воин III','Полумесяц','Орёл','Ласточка','Часы на одной ноге']}
+function muscle(g){
+const loc=[[40,39],[40,39],[37,96],[40,77],[25,32],[17,52],[40,60],[40,39],[40,78],[40,111]][group]
+return '<div class="pair"><svg viewBox="0 0 80 140" style="height:132px"><g stroke="#658779" fill="#658779" stroke-width="12" stroke-linecap="round"><circle cx="40" cy="14" r="5"/><path d="M16 66L24 33H56L64 66M29 36L31 75L26 130M51 36L49 75L54 130M40 36V75"/></g>'+[loc[0],80-loc[0]].map(x=>'<ellipse cx="'+x+'" cy="'+loc[1]+'" rx="9" ry="12" fill="var(--a)"/>').join('')+'</svg><div><b>'+g+'</b><small>Условная зона нагрузки</small></div></div>'}
 function sport(){let g=Object.keys(groups)[group],ex=groups[g],plan=S.work||[],best=x=>Math.max(0,...S.sets.filter(r=>r.name===x).map(r=>r.kg))
-return box('Каталог · 200 упражнений',sel('grp','Основная группа',Object.keys(groups),group)+sel('ex','Упражнение',ex)+btn('В тренировку',()=>{let name=ex[+val('ex')];if(!plan.includes(name))plan.push(name);S.work=plan;update()}))+
+return box('Каталог · 200 упражнений',sel('grp','Основная группа',Object.keys(groups),group)+muscle(g)+sel('ex','Упражнение',ex)+btn('В тренировку',()=>{let name=ex[+val('ex')];if(!plan.includes(name))plan.push(name);S.work=plan;update()}))+
 box('Моя тренировка',plan.map((x,i)=>fold(x+' · рекорд '+best(x)+' кг',field('kg'+i,'Вес, кг','number',0)+field('rep'+i,'Количество','number',10)+sel('unit'+i,'Единица',['повт.','сек.','мин.'])+btn('Записать подход',()=>{let kg=num('kg'+i,1000),n=num('rep'+i,9999,1),unit=['повт.','сек.','мин.'][+val('unit'+i)],pr=kg>best(x);S.sets.push({day:D,name:x,kg,n,unit});update((pr?'Рекорд · ':'')+x+' · '+kg+' кг × '+n+' '+unit)},true)+btn('Убрать из плана',()=>{plan.splice(i,1);update()}))).join('')||'Выбери упражнение в каталоге')+
-box('Нагрузка за 7 дней',Object.keys(groups).map(k=>{let rows=S.sets.filter(x=>x.day>=date(-6)&&groups[k].includes(x.name));return rows.length?'<p>'+k+' · '+rows.length+' подходов</p>'+progress(rows.length,Math.max(10,rows.length)):''}).join('')+'<small>Последняя запись · '+(S.sets.at(-1)?.day||'нет')+'</small>')+
+box('Самочувствие',sel('recovery','Как восстановился?',['Нужен отдых','Усталость','Обычное','Хорошее','Отличное'],S.recovery?.[D]??2)+btn('Записать состояние',()=>{S.recovery=S.recovery||{};S.recovery[D]=+val('recovery');update('Восстановление · '+(S.recovery[D]+1)+'/5')})+chart(Object.values(S.recovery||{}).slice(-14).map(x=>x+1)))+box('Нагрузка за 7 дней',Object.keys(groups).map(k=>{let rows=S.sets.filter(x=>x.day>=date(-6)&&groups[k].includes(x.name));return rows.length?'<p>'+k+' · '+rows.length+' подходов</p>'+progress(rows.length,Math.max(10,rows.length)):''}).join('')+'<small>Последняя запись · '+(S.sets.at(-1)?.day||'нет')+'</small>')+
 box('Журнал',S.sets.slice(-30).reverse().map(x=>'<p>'+esc(x.day+' · '+x.name+' · '+x.kg+' кг × '+x.n+' '+x.unit)+'</p>').join('')+(S.sets.length?btn('Отменить последний подход',()=>{S.sets.pop();update()}):''))}
 
 const foods=[['Яйцо',143,12.6,9.5,.7],['Куриная грудка',120,22.5,2.6,0],['Индейка',114,24,1.5,0],['Яблоко',52,.3,.2,14],['Банан',89,1.1,.3,23],['Груша',57,.4,.1,15],['Огурец',15,.7,.1,3.6],['Помидор',18,.9,.2,3.9],['Морковь',41,.9,.2,10],['Картофель',77,2,.1,17],['Рис сухой',365,7,.7,80],['Гречка сухая',343,13,3.4,72],['Грецкий орех',654,15,65,14],['Миндаль',579,21,50,22],['Оливковое масло',884,0,100,0],['Молоко 2,5%',52,3,2.5,4.7],['Кефир 1%',40,3,1,4],['Творог 5%',121,17,5,1.8],['Апельсин',47,.9,.1,12],['Лосось',208,20,13,0]]
@@ -89,19 +92,31 @@ return box('Динамика',sel('metric','Показатель',['Шаги','�
 box('Дневник',field('note','Событие дня')+btn('Записать',()=>update(val('note'))))+
 [...new Set([...keys,...S.log.map(x=>x[0]).filter(d=>d>=date(1-span))])].sort().reverse().map(d=>{let x=days[d];return box(d,(x?'<small>'+x.steps+' шагов · '+x.read+' мин чтения · '+x.xp+' XP суммарно</small>':'')+S.log.filter(a=>a[0]===d).map(a=>'<p>'+esc(a[1])+'</p>').join(''))}).join('')}
 function journey(){
+let missions=[500,1000,2000,3000,5000,10000],done=S.trips||[],m=missions.find(x=>!done.includes(x))
+let goal=m?'<p>Один маршрут · '+fmt(m)+' м</p>'+progress(Math.floor(Math.max(0,...S.routes.map(distance))),m)+(S.routes.some(x=>distance(x)>=m)?btn('Получить знак путешественника',()=>{S.trips=done.concat(m);S.coins+=50;update('Путешественник · '+m+' м')}):''):'✓ Все маршруты пройдены'
+
 let cells=[...new Set(S.routes.flat().map(p=>p.map(x=>x.toFixed(3)).join(',')))],seen=S.found||[]
 let prizes=cells.filter(id=>!seen.includes(id)&&Math.abs([...id].reduce((a,c)=>(a*31+c.charCodeAt(0))|0,0))%5===0)
-return '<small>За каждые 500 м суммарного пути — 20 золота. В некоторых пройденных ячейках спрятаны находки.</small>'+
+return goal+'<small>За каждые 500 м суммарного пути — 20 золота. В некоторых пройденных ячейках спрятаны находки.</small>'+
 (prizes.length?btn('Собрать находки · '+prizes.length,()=>{S.found=seen.concat(prizes);S.coins+=prizes.length*10;update('Находки · '+prizes.length)}):'')+
 '<p>Собрано · '+seen.length+'</p>'}
-function map(){return box('Маршрут GPS','<small>Схема без подложки. Запись только при открытом разделе. Точные координаты остаются на устройстве и включаются в копию.</small><canvas id="path" width="600" height="360"></canvas><p id="dist"></p>'+btn(track?'Остановить GPS':'Включить GPS',()=>act('gps'),true)+(route.length>1?btn('Сохранить маршрут',()=>{if(track)act('gps');let m=distance(route),past=sum(S.routes,distance);S.coins+=20*(Math.floor((past+m)/500)-Math.floor(past/500));S.routes.push(route);route=[];update('Маршрут · '+fmt(m)+' м')}):'')+btn('Очистить текущий трек',()=>{route=[];update()}))+
+function map(){return box('Маршрут GPS',btn('Офлайн-карта · открыть GeoJSON',()=>act('geo'))+'<small>Подложка из своего файла с линиями дорог. Запись только при открытом разделе. Точные координаты остаются на устройстве и включаются в копию.</small><canvas id="path" width="600" height="360"></canvas><p id="dist"></p>'+btn(track?'Остановить GPS':'Включить GPS',()=>act('gps'),true)+(route.length>1?btn('Сохранить маршрут',()=>{if(track)act('gps');let m=distance(route),past=sum(S.routes,distance);S.coins+=20*(Math.floor((past+m)/500)-Math.floor(past/500));S.routes.push(route);route=[];update('Маршрут · '+fmt(m)+' м')}):'')+btn('Очистить текущий трек',()=>{route=[];update()}))+
 box('Датчики','<small>Показания за сеанс, без добавления к дневному итогу.</small>'+btn('Шагомер телефона',()=>act('sensor'))+'<p id="sensor">'+sensor+'</p>'+btn('Пульсометр BLE',()=>act('pulse'))+'<p id="pulse">'+esc(pulse)+'</p>')+
 box('Исследование', journey()+'<p>'+unique(S.routes.flat().map(p=>p.map(x=>x.toFixed(3)).join(',')))+' посещённых ячеек</p>'+S.routes.map((r,i)=>btn('Маршрут '+(i+1)+' · '+fmt(distance(r))+' м',()=>draw(r))).join(''))}
 function draw(r){let el=$('path');if(!el)return;let c=el.getContext('2d');c.fillStyle='#0a1c17';c.fillRect(0,0,600,360);c.strokeStyle='#1f3a30';c.beginPath();for(let x=0;x<=600;x+=40){c.moveTo(x,0);c.lineTo(x,360);c.moveTo(0,x);c.lineTo(600,x)}c.stroke()
 $('dist').textContent=fmt(distance(r))+' м · '+r.length+' точек';if(!r.length)return
 let a=r.map(p=>(p[1]-r[0][1])*Math.cos(p[0]*Math.PI/180)),b=r.map(p=>r[0][0]-p[0]),x=Math.min(...a),y=Math.min(...b),k=Math.min(540/Math.max(.0001,Math.max(...a)-x),300/Math.max(.0001,Math.max(...b)-y))
-c.beginPath();c.strokeStyle='#82efb0';c.lineWidth=5;r.forEach((p,i)=>c.lineTo(30+(a[i]-x)*k,30+(b[i]-y)*k));c.stroke();c.lineWidth=1;c.fillStyle='#ffc67f';c.beginPath();c.arc(30+(a.at(-1)-x)*k,30+(b.at(-1)-y)*k,10,0,7);c.fill()}
+c.beginPath();if(window.roads){
+c.save();c.strokeStyle='#60766d';c.lineWidth=2
+for(let line of window.roads)line.forEach(([lon,lat],i)=>{let u=30+((lon-r[0][1])*Math.cos(r[0][0]*Math.PI/180)-x)*k,v=30+(r[0][0]-lat-y)*k;if(i)c.lineTo(u,v);else c.moveTo(u,v)})
+c.stroke();c.restore();c.beginPath()}
+c.strokeStyle='#82efb0';c.lineWidth=5;r.forEach((p,i)=>c.lineTo(30+(a[i]-x)*k,30+(b[i]-y)*k));c.stroke();c.lineWidth=1;c.fillStyle='#ffc67f';c.beginPath();c.arc(30+(a.at(-1)-x)*k,30+(b.at(-1)-y)*k,10,0,7);c.fill()}
 function receive(k,v){
+if(k==='geo'){
+try{let data=JSON.parse(v),lines=(data.features||[data]).flatMap(f=>{let g=f.geometry||f;return g.type==='LineString'?[g.coordinates]:g.type==='MultiLineString'?g.coordinates:[]})
+if(!lines.length||!lines.every(l=>Array.isArray(l)&&l.every(x=>Array.isArray(x)&&x.length>=2&&x.every(Number.isFinite))))throw Error()
+window.roads=lines;draw(route.length?route:S.routes.at(-1)||[]);say('Линий на карте · '+lines.length)}
+catch(e){say('Нужен GeoJSON с LineString или MultiLineString')}return}
 if(k==='gps'){track=v==='1';if(page==='map')render()}
 if(k==='point'){let p=v.split(',').map(Number);if(route.length<8000&&(!route.length||metres(route.at(-1),p)>8)){route.push(p);if(route.length===2&&page==='map')render();draw(route)}}
 if(k==='sensor')sensor=v+' шагов';if(k==='pulse')pulse=v

@@ -44,9 +44,18 @@ with sync_playwright() as pw:
     click('В дневник за сегодня')
     assert run('window.action[0]')=='meal'
     run("go('map');receive('point','56,60');receive('point','56.001,60')")
+    assert 111 < run("distance(route)") < 112
+    run("receive('geo',JSON.stringify({type:'LineString',coordinates:[[60,56],[60,56.001]]}))")
+    assert run('window.roads.length')==1
     click('Сохранить маршрут')
     assert run('stored.routes.length')==1
     assert run('stored.claimed.length')==1
+    state=run('window.stored')
+    p.reload()
+    p.evaluate("window.Life={today:()=>'2026-12-23',load:()=>JSON.stringify({page:'home',skills:[],days:{},state:window.stored}),save:()=>true};true")
+    p.evaluate("s=>window.stored=s",state)
+    p.set_content(Path('app/src/main/assets/season.html').read_text())
+    assert run('S.claimed.length===1 && S.routes.length===1 && S.gear===1 && S.recipes.length===1')
     assert not errors,errors
     print('Season mobile screens, practice, purchases, badges, meals, sets, GPS OK')
     browser.close()
