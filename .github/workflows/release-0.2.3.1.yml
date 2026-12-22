@@ -1,0 +1,29 @@
+name: Publish LIFE RPG 0.2.3.1
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/release-0.2.3.1.yml']
+permissions:
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      SOURCE: 31197e75e0093f83f3f3d5125adcf9f3517deb17
+      APK: LifeRPG-0.2.3.1.apk
+      TAG: v0.2.3.1
+    steps:
+      - name: Verify and publish signed APK
+        run: |
+          set -eu
+          curl -fsSL --retry 3 "https://raw.githubusercontent.com/$GH_REPO/$SOURCE/releases/$APK" -o "$APK"
+          echo "aee52e40ff8a25a29e1a571f8b392e737b1cf6573e36a54ccd0c7a642ae015d8  $APK" | sha256sum -c -
+          gh release create "$TAG" "$APK" --target "$SOURCE" --prerelease --title "LIFE RPG 0.2.3.1 · Проверка Xiaomi HealthKit" --notes "Диагностическая сборка. Проверка системной службы Xiaomi доступна в карточке шагов. Синхронизация Xiaomi пока недоступна, нужны регистрация XMS и SDK. Работают прежние источники — Health Connect и ручной ввод.
+
+          **Внимание.** При первом запуске новой альфа-версии сбрасывается тестовый прогресс. Сборка для основного приложения, не для Minsk."
+          gh release download "$TAG" -p "$APK" -D verify
+          cmp "$APK" "verify/$APK"
+          gh release view "$TAG" --json url,assets,isPrerelease
