@@ -75,7 +75,9 @@ strong{color:var(--color)}.tier{color:white;display:flex;align-items:center;just
 <script>
 function act(id,el){
  const f=el.closest('form');
- prompt(JSON.stringify([id,f?Object.fromEntries(new FormData(f)):{}]),'')
+ const values={};
+ if(f) new FormData(f).forEach((value,key)=>{values[key]=value});
+ window.Life.submit(JSON.stringify([id,values]));
 }
 function timer(end,id){
  const tick=()=>{let s=Math.max(0,Math.ceil((end-Date.now())/1000));

@@ -2,7 +2,7 @@
 
 import os
 from playwright.sync_api import sync_playwright
-from test_python import App, Host, json
+from test_python import App, Host, MAIN, json
 
 with sync_playwright() as pw:
     browser = pw.chromium.launch(
@@ -12,23 +12,36 @@ with sync_playwright() as pw:
     a = App(":memory:", Host())
     page = browser.new_page(viewport={"width": 360, "height": 760})
     page.set_default_timeout(10000)
-    events = []
-
-    def on_dialog(dialog):
-        events.append(dialog.message)
-        dialog.accept()
-
-    page.on("dialog", on_dialog)
+    errors = []
+    page.on("pageerror", lambda exc: errors.append(str(exc)))
+    page.on(
+        "console", lambda msg: errors.append(msg.text) if msg.type == "error" else None
+    )
+    page.context.set_offline(True)
+    page.add_init_script("""
+        window.Life = {
+            read: () => window.name,
+            submit: msg => window.lastEvent = msg
+        };
+    """)
+    entry = (MAIN / "assets/index.html").as_uri()
+    page.goto(entry)
 
     def render(result):
         data = json.loads(result)
         assert "html" in data, data
-        page.set_content(data["html"])
+        page.evaluate("s => { window.name=s; }", data["html"])
+        page.goto(entry)
+        assert page.url == entry
+        assert page.locator("main").count() == 1
         assert page.evaluate("document.body.scrollWidth <= innerWidth")
+        assert not errors, errors
 
     def click(text):
         page.get_by_role("button", name=text, exact=True).first.click()
-        render(a.dispatch("event", events.pop()))
+        event = page.evaluate("window.lastEvent")
+        assert event, text
+        render(a.dispatch("event", event))
 
     render(a.dispatch("open"))
     page.fill("[name=name]", "Тест")
@@ -53,6 +66,13 @@ with sync_playwright() as pw:
         "Питание",
     ]:
         click(name)
+    assert page.locator("img").count() == 12
+    page.evaluate(
+        "Promise.all(Array.from(document.images, i=>{i.loading='eager';return i.decode()}))"
+    )
+    assert not errors, errors
+    click("Задания")
+    assert a.reading == 30
     a.close()
     browser.close()
     print("Mobile browser checks passed")

@@ -14,12 +14,25 @@ import org.json.JSONObject;
 
 /** Android host. All screen composition, validation, progression and storage live in Python. */
 public class MainActivity extends Activity {
-    private static final String ORIGIN="https://life.invalid/";
+    private static final String START="file:///android_asset/index.html";
     private WebView web;
     private PyObject app;
     private final Handler handler=new Handler(Looper.getMainLooper());
     private boolean home;
-    private int generation;
+    private volatile int generation;
+    private volatile String currentScreen = "";
+
+    // WebView invokes these two methods on its bridge thread. Python runs on the UI thread.
+    public final class LocalScreen {
+        @JavascriptInterface public String read() { return currentScreen; }
+        @JavascriptInterface public void submit(String message) {
+            if (message == null || message.length() >= 16384) return;
+            int token = generation;
+            handler.post(() -> {
+                if (token == generation && app != null) send("event", message, "");
+            });
+        }
+    }
     private final Runnable midnight=()->{send("day","","");watch();};
 
     @Override public void onCreate(Bundle state) {
@@ -32,27 +45,12 @@ public class MainActivity extends Activity {
         web.getSettings().setAllowFileAccess(false);
         web.getSettings().setAllowContentAccess(false);
         web.getSettings().setBlockNetworkLoads(true);
+        web.getSettings().setAllowFileAccessFromFileURLs(false);
+        web.getSettings().setAllowUniversalAccessFromFileURLs(false);
+        web.addJavascriptInterface(new LocalScreen(), "Life");
         web.setWebViewClient(new WebViewClient(){
-            @Override public boolean shouldOverrideUrlLoading(WebView w,WebResourceRequest r){return true;}
-            @Override public WebResourceResponse shouldInterceptRequest(WebView w,WebResourceRequest r){
-                String url=r.getUrl().toString();
-                if(url.startsWith(ORIGIN)){
-                    String name=url.substring(ORIGIN.length());
-                    if(name.matches("(food|book)[0-9]+[.]webp"))try{
-                        return new WebResourceResponse("image/webp",null,getAssets().open(name));
-                    }catch(IOException ignored){}
-                }
-                return new WebResourceResponse("text/plain","utf-8",null);
-            }
-        });
-        web.setWebChromeClient(new WebChromeClient(){
-            @Override public boolean onJsPrompt(WebView w,String url,String message,String value,JsPromptResult result){
-                result.confirm("");
-                if(ORIGIN.equals(url) && message.length()<16384){
-                    int token=generation;
-                    handler.post(()->{if(token==generation)send("event",message,"");});
-                }
-                return true;
+            @Override public boolean shouldOverrideUrlLoading(WebView w,WebResourceRequest r){
+                return !START.equals(r.getUrl().toString());
             }
         });
         setContentView(web);
@@ -84,7 +82,8 @@ public class MainActivity extends Activity {
                 int color=android.graphics.Color.parseColor(response.getString("color"));
                 getWindow().setStatusBarColor(color);
                 getWindow().setNavigationBarColor(color);
-                web.loadDataWithBaseURL(ORIGIN,response.getString("html"),"text/html","utf-8",null);
+                currentScreen = response.getString("html");
+                web.loadUrl(START);
             }
             switch(response.optString("action")){
                 case "ring": ring(); break;
@@ -133,6 +132,8 @@ public class MainActivity extends Activity {
     @Override protected void onDestroy(){
         ticket++;
         handler.removeCallbacksAndMessages(null);
+        web.removeJavascriptInterface("Life");
+        currentScreen = "";
         web.destroy();
         app.callAttr("close");
         app=null;

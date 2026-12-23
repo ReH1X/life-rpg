@@ -1,0 +1,25 @@
+name: Verify Python APK
+on:
+  push:
+    branches: [python-0.2.2.1]
+    paths: ['.github/workflows/python-apk.yml']
+permissions:
+  contents: write
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Assemble verified ARM64 package
+        run: |
+          set -eu
+          apk=releases/LifeRPG-0.2.2.1-python.2-arm64.apk
+          cat releases/python-parts/part-* > "$apk"
+          echo "7affac45fb84b9cf9e6152f0d2a4e1aaa63b6ac0d6b06c79aa563d800a297d61  $apk" | sha256sum --check
+          git add -f "$apk"
+          git rm -r releases/python-parts
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Publish verified LIFE RPG Python ARM64 test APK"
+          git push origin HEAD:refs/heads/python-0.2.2.1

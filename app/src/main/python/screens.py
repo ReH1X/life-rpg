@@ -328,7 +328,7 @@ class App(Game):
         return (
             html
             + self.link("Health Connect", lambda: self.push("health_screen"))
-            + "<p>LIFE RPG · 0.2.2.1-python.1</p>"
+            + "<p>LIFE RPG · 0.2.2.1-python.2</p>"
         )
 
     def traits(self):
