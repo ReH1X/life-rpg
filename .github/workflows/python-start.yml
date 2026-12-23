@@ -1,0 +1,33 @@
+name: Python Android startup
+on:
+  push:
+    branches: [python-0.2.2.1]
+    paths: ['releases/LifeRPG-0.2.2.1-python.2-arm64.apk', '.github/workflows/python-start.yml', 'tests/android_start.py']
+permissions:
+  contents: read
+jobs:
+  startup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Boot Android 14 with ARM translation
+        run: |
+          set -eu
+          sudo setfacl -m u:"$USER":rw /dev/kvm
+          export PATH="$ANDROID_HOME/emulator:$ANDROID_HOME/platform-tools:$ANDROID_HOME/cmdline-tools/latest/bin:$PATH"
+          sdkmanager "system-images;android-34;google_apis;x86_64" "emulator" > /tmp/sdk.log
+          echo no | avdmanager create avd -n life -k "system-images;android-34;google_apis;x86_64"
+          emulator -avd life -no-window -no-snapshot -no-boot-anim -no-audio -gpu swiftshader_indirect -cores 2 -memory 3072 >/tmp/emulator.log 2>&1 &
+          trap 'tail -30 /tmp/emulator.log' ERR
+          timeout 150 adb wait-for-device
+          timeout 240 bash -c 'until adb shell getprop sys.boot_completed | grep -q 1; do sleep 2; done'
+          adb shell input keyevent 82
+          adb shell getprop ro.product.cpu.abilist
+          adb install releases/LifeRPG-0.2.2.1-python.1-arm64.apk
+          adb install -r releases/LifeRPG-0.2.2.1-python.2-arm64.apk
+          python3 tests/android_start.py
+      - if: failure()
+        run: adb logcat -d -t 500 | grep -E 'AndroidRuntime|chromium|LifeRPG|python|WebView' | tail -70 || true
