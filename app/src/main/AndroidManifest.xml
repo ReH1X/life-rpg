@@ -7,7 +7,7 @@
  <uses-permission android:name="android.permission.health.READ_SLEEP"/>
  <uses-permission android:name="android.permission.health.READ_HEART_RATE"/>
  <uses-permission android:name="android.permission.health.READ_WEIGHT"/>
- <application android:label="LIFE RPG" android:icon="@drawable/mark" android:theme="@android:style/Theme.Material.Light.NoActionBar" android:allowBackup="false" android:usesCleartextTraffic="false">
+ <application android:label="LIFE RPG Python" android:icon="@drawable/mark" android:theme="@android:style/Theme.Material.Light.NoActionBar" android:allowBackup="false" android:usesCleartextTraffic="false">
   <activity android:name="dev.liferpg.pilot.MainActivity" android:exported="true" android:windowSoftInputMode="adjustResize">
    <intent-filter>
     <action android:name="android.intent.action.MAIN"/>
