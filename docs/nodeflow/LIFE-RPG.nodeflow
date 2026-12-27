@@ -1,0 +1,687 @@
+{
+  "format": "NodeFlow",
+  "schema_version": 1,
+  "project": "LIFE RPG — зависимости функций · 0.2.2.1-python.2",
+  "nodes": [
+    {
+      "id": "legend",
+      "title": "LIFE RPG · Python.2",
+      "text": "Слева направо — передача данных. Зелёный: реализовано. Оранжевый: проверка. Фиолетовый: перенос. Серый: планы.",
+      "x": 24,
+      "y": 24,
+      "w": 360,
+      "h": 132,
+      "color": 0,
+      "type": "note",
+      "group": "Легенда"
+    },
+    {
+      "id": "scope",
+      "title": "Какая версия?",
+      "text": "Python: 7f53544 (рабочая ветка). Java 0.3.0.0: 7dc2766 (main). Пунктир — условная связь или план.",
+      "x": 420,
+      "y": 24,
+      "w": 330,
+      "h": 132,
+      "color": 0,
+      "type": "note",
+      "group": "Легенда"
+    },
+    {
+      "id": "book_input",
+      "title": "Книги и минуты",
+      "text": "Ручная запись названия и времени чтения.",
+      "x": 24,
+      "y": 213,
+      "w": 262,
+      "h": 132,
+      "color": 1,
+      "type": "note",
+      "group": "Ввод"
+    },
+    {
+      "id": "reading",
+      "title": "Чтение",
+      "text": "Минуты за день. Цель изменяется пользователем.",
+      "x": 430,
+      "y": 213,
+      "w": 262,
+      "h": 132,
+      "color": 1,
+      "type": "note",
+      "group": "Задания"
+    },
+    {
+      "id": "steps_input",
+      "title": "Ручные шаги",
+      "text": "Дневной итог с шагомера или часов.",
+      "x": 24,
+      "y": 363,
+      "w": 262,
+      "h": 132,
+      "color": 1,
+      "type": "note",
+      "group": "Ввод"
+    },
+    {
+      "id": "health",
+      "title": "Health Connect",
+      "text": "Android 14+. Требуются разрешения. Шаги заменяют итог. Остальные метрики — сводка.",
+      "x": 24,
+      "y": 520,
+      "w": 262,
+      "h": 132,
+      "color": 3,
+      "type": "note",
+      "group": "Тестирование"
+    },
+    {
+      "id": "walking",
+      "title": "Шаги",
+      "text": "Ручной ввод, Health Connect или оценка по завершённой тренировке.",
+      "x": 430,
+      "y": 423,
+      "w": 262,
+      "h": 132,
+      "color": 1,
+      "type": "note",
+      "group": "Задания"
+    },
+    {
+      "id": "training_file",
+      "title": "План тренировок",
+      "text": "Встроенный .lrtraining: 56 дней, 40 занятий. Можно импортировать план.",
+      "x": 24,
+      "y": 687,
+      "w": 262,
+      "h": 132,
+      "color": 1,
+      "type": "note",
+      "group": "Спорт"
+    },
+    {
+      "id": "workout",
+      "title": "Тренировки",
+      "text": "Подходы и отдых, таймер, болезнь, архив. Завершение фиксируется один раз.",
+      "x": 430,
+      "y": 687,
+      "w": 262,
+      "h": 132,
+      "color": 1,
+      "type": "note",
+      "group": "Спорт"
+    },
+    {
+      "id": "skill_file",
+      "title": "Файлы навыков",
+      "text": "Шахматы — 200 квестов. Книжное ремесло — 30. Импорт .lrskill.",
+      "x": 24,
+      "y": 854,
+      "w": 262,
+      "h": 132,
+      "color": 1,
+      "type": "note",
+      "group": "Навыки"
+    },
+    {
+      "id": "practice",
+      "title": "Практика навыков",
+      "text": "Время, последовательность квестов, закрепление. Цель закреплённого навыка — 60 мин.",
+      "x": 430,
+      "y": 854,
+      "w": 262,
+      "h": 132,
+      "color": 1,
+      "type": "note",
+      "group": "Навыки"
+    },
+    {
+      "id": "future_course",
+      "title": "12 будущих курсов",
+      "text": "Карточки уже есть. Упражнения и квесты для них пока отсутствуют.",
+      "x": 24,
+      "y": 1021,
+      "w": 262,
+      "h": 132,
+      "color": 5,
+      "type": "note",
+      "group": "Заготовки"
+    },
+    {
+      "id": "meals",
+      "title": "Приёмы пищи",
+      "text": "12 рецептов, порции, свои блюда и ручной ввод КБЖУ.",
+      "x": 24,
+      "y": 1190,
+      "w": 262,
+      "h": 132,
+      "color": 1,
+      "type": "note",
+      "group": "Питание"
+    },
+    {
+      "id": "nutrition",
+      "title": "Дневник питания",
+      "text": "Суммы калорий, белков, жиров и углеводов. Свои дневные цели.",
+      "x": 430,
+      "y": 1190,
+      "w": 262,
+      "h": 132,
+      "color": 1,
+      "type": "note",
+      "group": "Питание"
+    },
+    {
+      "id": "food_summary",
+      "title": "Итог КБЖУ",
+      "text": "Прогресс относительно целей. Сейчас питание не участвует в XP и серии заданий.",
+      "x": 840,
+      "y": 1190,
+      "w": 262,
+      "h": 132,
+      "color": 1,
+      "type": "result",
+      "group": "Питание"
+    },
+    {
+      "id": "day_done",
+      "title": "Дневные задания",
+      "text": "Все цели чтения и шагов + тренировка (кроме отдыха/болезни) + активные закреплённые навыки.",
+      "x": 840,
+      "y": 365,
+      "w": 292,
+      "h": 158,
+      "color": 1,
+      "type": "condition",
+      "group": "Задания"
+    },
+    {
+      "id": "stats",
+      "title": "Расчёт прогресса",
+      "text": "Агрегация записей дней и завершённых квестов. Смена суток в 00:00 МСК.",
+      "x": 840,
+      "y": 723,
+      "w": 292,
+      "h": 132,
+      "color": 1,
+      "type": "note",
+      "group": "RPG"
+    },
+    {
+      "id": "streak",
+      "title": "Серии",
+      "text": "Текущая и лучшая серия по датам полностью выполненных дневных заданий.",
+      "x": 1280,
+      "y": 365,
+      "w": 262,
+      "h": 132,
+      "color": 1,
+      "type": "result",
+      "group": "RPG"
+    },
+    {
+      "id": "xp",
+      "title": "XP, уровень и золото",
+      "text": "XP: минуты чтения + шаги/250 + 30 за тренировку. Золото: минуты×2 + шаги/125 + 50 за тренировку.",
+      "x": 1280,
+      "y": 537,
+      "w": 262,
+      "h": 146,
+      "color": 1,
+      "type": "result",
+      "group": "RPG"
+    },
+    {
+      "id": "traits",
+      "title": "8 характеристик",
+      "text": "Рост за чтение, шаги, тренировки и квесты. Шкала 0–100 — базовая формула.",
+      "x": 1280,
+      "y": 712,
+      "w": 262,
+      "h": 132,
+      "color": 1,
+      "type": "result",
+      "group": "RPG"
+    },
+    {
+      "id": "achievements",
+      "title": "Достижения",
+      "text": "5 карточек: чтение, шаги, 1 и 10 тренировок, серия со ступенями.",
+      "x": 1280,
+      "y": 878,
+      "w": 262,
+      "h": 132,
+      "color": 1,
+      "type": "result",
+      "group": "RPG"
+    },
+    {
+      "id": "profile",
+      "title": "Профиль игрока",
+      "text": "Уровень, золото, характеристики, достижения, серии. Шесть тем.",
+      "x": 1710,
+      "y": 630,
+      "w": 272,
+      "h": 132,
+      "color": 1,
+      "type": "result",
+      "group": "Экран"
+    },
+    {
+      "id": "health_info",
+      "title": "Другие метрики",
+      "text": "Пульс, вес, дистанция, сон, занятия, активные калории — просмотр сводки.",
+      "x": 430,
+      "y": 560,
+      "w": 262,
+      "h": 112,
+      "color": 3,
+      "type": "note",
+      "group": "Просмотр"
+    },
+    {
+      "id": "roadmap",
+      "title": "Что дальше с Python?",
+      "text": "Ниже — возможности основной Java-ветки и идеи развития. Пунктир показывает предлагаемые зависимости переноса.",
+      "x": 24,
+      "y": 1390,
+      "w": 360,
+      "h": 128,
+      "color": 0,
+      "type": "note",
+      "group": "Дорожная карта"
+    },
+    {
+      "id": "java",
+      "title": "Java First Steps 0.3.0.0",
+      "text": "Уже есть в main. В текущую Python-ветку эти функции ещё не перенесены.",
+      "x": 24,
+      "y": 1570,
+      "w": 262,
+      "h": 140,
+      "color": 2,
+      "type": "note",
+      "group": "Источник"
+    },
+    {
+      "id": "j_rpg",
+      "title": "Сезон и награды",
+      "text": "Хроники, титулы, ступени, сундуки и блочный персонаж.",
+      "x": 430,
+      "y": 1470,
+      "w": 262,
+      "h": 132,
+      "color": 2,
+      "type": "note",
+      "group": "Перенести"
+    },
+    {
+      "id": "j_sport",
+      "title": "Расширенный спорт",
+      "text": "200 упражнений, 3 плана, личные тренировки, рекорды.",
+      "x": 430,
+      "y": 1625,
+      "w": 262,
+      "h": 132,
+      "color": 2,
+      "type": "note",
+      "group": "Перенести"
+    },
+    {
+      "id": "j_food",
+      "title": "Расширенное питание",
+      "text": "20 продуктов, рецепты, меню, цели по дням, локальные штрихкоды.",
+      "x": 430,
+      "y": 1780,
+      "w": 262,
+      "h": 132,
+      "color": 2,
+      "type": "note",
+      "group": "Перенести"
+    },
+    {
+      "id": "j_goals",
+      "title": "Личные цели и ветки",
+      "text": "Сезонные задания, последовательные цели и таймер практики.",
+      "x": 430,
+      "y": 1935,
+      "w": 262,
+      "h": 132,
+      "color": 2,
+      "type": "note",
+      "group": "Перенести"
+    },
+    {
+      "id": "j_device",
+      "title": "Датчики и карта",
+      "text": "GPS и офлайн GeoJSON, BLE-пульс, шагомер сеанса, виджет и напоминания.",
+      "x": 430,
+      "y": 2090,
+      "w": 262,
+      "h": 132,
+      "color": 2,
+      "type": "note",
+      "group": "Перенести"
+    },
+    {
+      "id": "j_backup",
+      "title": "Экспорт профиля",
+      "text": "Перенос и восстановление Java-профиля. Формат Python пока другой.",
+      "x": 430,
+      "y": 2245,
+      "w": 262,
+      "h": 132,
+      "color": 2,
+      "type": "note",
+      "group": "Перенести"
+    },
+    {
+      "id": "port",
+      "title": "Перенос в Python",
+      "text": "Для каждой функции: адаптация модели, UI и данных, затем тесты.",
+      "x": 840,
+      "y": 1770,
+      "w": 262,
+      "h": 142,
+      "color": 2,
+      "type": "task",
+      "group": "План"
+    },
+    {
+      "id": "verify",
+      "title": "Проверка на Android",
+      "text": "Сборка, обновление, сохранение, проверка на реальных устройствах.",
+      "x": 1280,
+      "y": 1770,
+      "w": 262,
+      "h": 132,
+      "color": 3,
+      "type": "task",
+      "group": "План"
+    },
+    {
+      "id": "xiaomi",
+      "title": "Xiaomi HealthKit",
+      "text": "В Java — диагностика; SDK/XMS и доступ к данным отсутствуют в релизе.",
+      "x": 24,
+      "y": 2420,
+      "w": 262,
+      "h": 132,
+      "color": 4,
+      "type": "error",
+      "group": "Зависимость"
+    },
+    {
+      "id": "xiaomi_direct",
+      "title": "Прямая синхронизация",
+      "text": "Нужны официальный SDK, регистрация, разрешения и проверка устройства.",
+      "x": 430,
+      "y": 2420,
+      "w": 262,
+      "h": 132,
+      "color": 5,
+      "type": "task",
+      "group": "Планы"
+    },
+    {
+      "id": "ar",
+      "title": "Часы и AR-очки",
+      "text": "Отдельные клиенты, адаптация интерфейса и обмен данными. Пока концепция.",
+      "x": 840,
+      "y": 2420,
+      "w": 262,
+      "h": 132,
+      "color": 5,
+      "type": "task",
+      "group": "Планы"
+    }
+  ],
+  "connections": [
+    {
+      "from": "book_input",
+      "to": "reading",
+      "label": "минуты",
+      "kind": "normal"
+    },
+    {
+      "from": "steps_input",
+      "to": "walking",
+      "label": "итог",
+      "kind": "normal"
+    },
+    {
+      "from": "health",
+      "to": "walking",
+      "label": "если доступно",
+      "kind": "optional"
+    },
+    {
+      "from": "health",
+      "to": "health_info",
+      "label": "сводка",
+      "kind": "optional"
+    },
+    {
+      "from": "training_file",
+      "to": "workout",
+      "label": "расписание",
+      "kind": "normal"
+    },
+    {
+      "from": "skill_file",
+      "to": "practice",
+      "label": "квесты",
+      "kind": "normal"
+    },
+    {
+      "from": "future_course",
+      "to": "practice",
+      "label": "после разработки",
+      "kind": "optional"
+    },
+    {
+      "from": "meals",
+      "to": "nutrition",
+      "label": "порции",
+      "kind": "normal"
+    },
+    {
+      "from": "nutrition",
+      "to": "food_summary",
+      "label": "сумма",
+      "kind": "normal"
+    },
+    {
+      "from": "reading",
+      "to": "day_done",
+      "label": "цель",
+      "kind": "normal"
+    },
+    {
+      "from": "walking",
+      "to": "day_done",
+      "label": "цель",
+      "kind": "normal"
+    },
+    {
+      "from": "workout",
+      "to": "day_done",
+      "label": "выполнение",
+      "kind": "normal"
+    },
+    {
+      "from": "practice",
+      "to": "day_done",
+      "label": "если закреплён",
+      "kind": "optional"
+    },
+    {
+      "from": "reading",
+      "to": "stats",
+      "label": "минуты",
+      "kind": "normal"
+    },
+    {
+      "from": "walking",
+      "to": "stats",
+      "label": "шаги",
+      "kind": "normal"
+    },
+    {
+      "from": "workout",
+      "to": "stats",
+      "label": "тренировки",
+      "kind": "normal"
+    },
+    {
+      "from": "practice",
+      "to": "stats",
+      "label": "квесты",
+      "kind": "normal"
+    },
+    {
+      "from": "day_done",
+      "to": "streak",
+      "label": "зачёт дня",
+      "kind": "normal"
+    },
+    {
+      "from": "stats",
+      "to": "xp",
+      "label": "XP / золото",
+      "kind": "normal"
+    },
+    {
+      "from": "stats",
+      "to": "traits",
+      "label": "действия",
+      "kind": "normal"
+    },
+    {
+      "from": "stats",
+      "to": "achievements",
+      "label": "итоги",
+      "kind": "normal"
+    },
+    {
+      "from": "streak",
+      "to": "achievements",
+      "label": "рекорд серии",
+      "kind": "normal"
+    },
+    {
+      "from": "streak",
+      "to": "profile",
+      "label": "",
+      "kind": "normal"
+    },
+    {
+      "from": "xp",
+      "to": "profile",
+      "label": "",
+      "kind": "normal"
+    },
+    {
+      "from": "traits",
+      "to": "profile",
+      "label": "",
+      "kind": "normal"
+    },
+    {
+      "from": "achievements",
+      "to": "profile",
+      "label": "",
+      "kind": "normal"
+    },
+    {
+      "from": "workout",
+      "to": "walking",
+      "label": "оценка, без источника",
+      "kind": "optional"
+    },
+    {
+      "from": "java",
+      "to": "j_rpg",
+      "label": "есть в Java",
+      "kind": "normal"
+    },
+    {
+      "from": "j_rpg",
+      "to": "port",
+      "label": "перенос",
+      "kind": "optional"
+    },
+    {
+      "from": "java",
+      "to": "j_sport",
+      "label": "есть в Java",
+      "kind": "normal"
+    },
+    {
+      "from": "j_sport",
+      "to": "port",
+      "label": "перенос",
+      "kind": "optional"
+    },
+    {
+      "from": "java",
+      "to": "j_food",
+      "label": "есть в Java",
+      "kind": "normal"
+    },
+    {
+      "from": "j_food",
+      "to": "port",
+      "label": "перенос",
+      "kind": "optional"
+    },
+    {
+      "from": "java",
+      "to": "j_goals",
+      "label": "есть в Java",
+      "kind": "normal"
+    },
+    {
+      "from": "j_goals",
+      "to": "port",
+      "label": "перенос",
+      "kind": "optional"
+    },
+    {
+      "from": "java",
+      "to": "j_device",
+      "label": "есть в Java",
+      "kind": "normal"
+    },
+    {
+      "from": "j_device",
+      "to": "port",
+      "label": "перенос",
+      "kind": "optional"
+    },
+    {
+      "from": "java",
+      "to": "j_backup",
+      "label": "есть в Java",
+      "kind": "normal"
+    },
+    {
+      "from": "j_backup",
+      "to": "port",
+      "label": "перенос",
+      "kind": "optional"
+    },
+    {
+      "from": "port",
+      "to": "verify",
+      "label": "тесты",
+      "kind": "optional"
+    },
+    {
+      "from": "xiaomi",
+      "to": "xiaomi_direct",
+      "label": "SDK / XMS",
+      "kind": "problem"
+    }
+  ]
+}

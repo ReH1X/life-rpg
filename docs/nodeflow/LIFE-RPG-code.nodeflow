@@ -1,0 +1,363 @@
+{
+  "format": "NodeFlow",
+  "schema_version": 1,
+  "project": "LIFE RPG — архитектура Python · 0.2.2.1-python.2",
+  "nodes": [
+    {
+      "id": "legend",
+      "title": "LIFE RPG · архитектура",
+      "text": "Стрелка — вызов или поток данных. Двойная — обмен в обе стороны. Пунктир — условный Android API.",
+      "x": 24,
+      "y": 24,
+      "w": 345,
+      "h": 130,
+      "color": 0,
+      "type": "note",
+      "group": "Легенда"
+    },
+    {
+      "id": "version",
+      "title": "Версия исходников",
+      "text": "python-0.2.2.1 / 7f53544. Python 3.12 + Chaquopy 16.1.0; Android API 26+; ARM64.",
+      "x": 420,
+      "y": 24,
+      "w": 330,
+      "h": 132,
+      "color": 0,
+      "type": "note",
+      "group": "Сборка"
+    },
+    {
+      "id": "user",
+      "title": "Пользователь",
+      "text": "Выбор вкладок, ввод данных, нажатие кнопок.",
+      "x": 24,
+      "y": 240,
+      "w": 262,
+      "h": 132,
+      "color": 1,
+      "type": "note",
+      "group": "Android"
+    },
+    {
+      "id": "webview",
+      "title": "Android WebView",
+      "text": "Локальный assets/index.html. Сеть и произвольный доступ к файлам отключены.",
+      "x": 430,
+      "y": 240,
+      "w": 262,
+      "h": 132,
+      "color": 1,
+      "type": "note",
+      "group": "Android"
+    },
+    {
+      "id": "main",
+      "title": "MainActivity.java",
+      "text": "Хост приложения: WebView, Life.read/submit, жизненный цикл, системные действия.",
+      "x": 840,
+      "y": 240,
+      "w": 262,
+      "h": 132,
+      "color": 0,
+      "type": "note",
+      "group": "Android"
+    },
+    {
+      "id": "app",
+      "title": "screens.py · App",
+      "text": "dispatch(): события → методы. render(): HTML 5 вкладок. App наследует Game.",
+      "x": 1250,
+      "y": 240,
+      "w": 262,
+      "h": 132,
+      "color": 0,
+      "type": "note",
+      "group": "Python"
+    },
+    {
+      "id": "game",
+      "title": "game.py · Game",
+      "text": "Состояние, дата МСК, тренировки, навыки, подсчёты и сохранение.",
+      "x": 1660,
+      "y": 240,
+      "w": 262,
+      "h": 132,
+      "color": 0,
+      "type": "note",
+      "group": "Python"
+    },
+    {
+      "id": "db",
+      "title": "SQLite · python.db",
+      "text": "Таблица game: запись profile и отдельные пакеты навыков. Локально на устройстве.",
+      "x": 2070,
+      "y": 240,
+      "w": 262,
+      "h": 132,
+      "color": 1,
+      "type": "note",
+      "group": "Данные"
+    },
+    {
+      "id": "layout",
+      "title": "layout.py",
+      "text": "HTML/CSS, темы, панель вкладок, отправка событий через Life.submit.",
+      "x": 1660,
+      "y": 440,
+      "w": 262,
+      "h": 132,
+      "color": 0,
+      "type": "note",
+      "group": "Python"
+    },
+    {
+      "id": "rules",
+      "title": "rules.py",
+      "text": "level, streak, cadence, проверки, разбор .lrskill и .lrtraining, следующий квест.",
+      "x": 2070,
+      "y": 440,
+      "w": 262,
+      "h": 132,
+      "color": 0,
+      "type": "note",
+      "group": "Python"
+    },
+    {
+      "id": "clock",
+      "title": "GameDay.java",
+      "text": "Расчёт смены дня в MainActivity и границы московских суток в Tracker.",
+      "x": 24,
+      "y": 470,
+      "w": 262,
+      "h": 132,
+      "color": 0,
+      "type": "note",
+      "group": "Android"
+    },
+    {
+      "id": "health",
+      "title": "Tracker.java",
+      "text": "Запрашивает агрегаты Health Connect. Только разрешённые показатели.",
+      "x": 430,
+      "y": 470,
+      "w": 262,
+      "h": 132,
+      "color": 3,
+      "type": "note",
+      "group": "Android"
+    },
+    {
+      "id": "system",
+      "title": "Health Connect API",
+      "text": "Android 14+. Системные разрешения. Данные источника могут отсутствовать.",
+      "x": 24,
+      "y": 630,
+      "w": 262,
+      "h": 132,
+      "color": 3,
+      "type": "note",
+      "group": "Внешний API"
+    },
+    {
+      "id": "actions",
+      "title": "Android API",
+      "text": "Выбор файлов, вибрация и звук; настройки/разрешения Health Connect.",
+      "x": 1250,
+      "y": 470,
+      "w": 262,
+      "h": 132,
+      "color": 0,
+      "type": "note",
+      "group": "Android"
+    },
+    {
+      "id": "assets",
+      "title": "Встроенные ресурсы",
+      "text": "menu.json, .lrskill, .lrtraining, изображения и board.html.",
+      "x": 840,
+      "y": 665,
+      "w": 262,
+      "h": 132,
+      "color": 1,
+      "type": "note",
+      "group": "Assets"
+    },
+    {
+      "id": "board",
+      "title": "board.html",
+      "text": "Отдельный WebView для шахматных заданий. JS и локальные данные задачи.",
+      "x": 1250,
+      "y": 665,
+      "w": 262,
+      "h": 132,
+      "color": 1,
+      "type": "note",
+      "group": "Assets"
+    },
+    {
+      "id": "build",
+      "title": "APK / Gradle",
+      "text": "AGP, Chaquopy, compileSdk 35; Python поставляется внутри APK.",
+      "x": 24,
+      "y": 865,
+      "w": 262,
+      "h": 132,
+      "color": 0,
+      "type": "note",
+      "group": "Сборка"
+    },
+    {
+      "id": "tests",
+      "title": "Автотесты Python",
+      "text": "tests/test_python.py: логика. browser.py: интерфейс при локальной загрузке.",
+      "x": 430,
+      "y": 865,
+      "w": 262,
+      "h": 132,
+      "color": 1,
+      "type": "note",
+      "group": "Проверки"
+    },
+    {
+      "id": "android_test",
+      "title": "Android startup",
+      "text": "tests/android_start.py: установка поверх, первый запуск, профиль, перезапуск.",
+      "x": 840,
+      "y": 865,
+      "w": 262,
+      "h": 132,
+      "color": 1,
+      "type": "result",
+      "group": "Проверки"
+    },
+    {
+      "id": "apk",
+      "title": "Python.2 · ARM64",
+      "text": "Подписанный APK в releases/. Пакет dev.liferpg.block.python.",
+      "x": 1250,
+      "y": 865,
+      "w": 262,
+      "h": 132,
+      "color": 1,
+      "type": "result",
+      "group": "Сборка"
+    }
+  ],
+  "connections": [
+    {
+      "from": "user",
+      "to": "webview",
+      "label": "действия",
+      "kind": "normal"
+    },
+    {
+      "from": "webview",
+      "to": "main",
+      "label": "Life bridge",
+      "kind": "both"
+    },
+    {
+      "from": "main",
+      "to": "app",
+      "label": "Chaquopy / JSON",
+      "kind": "both"
+    },
+    {
+      "from": "app",
+      "to": "game",
+      "label": "вызывает / наследует",
+      "kind": "normal"
+    },
+    {
+      "from": "game",
+      "to": "db",
+      "label": "чтение / запись",
+      "kind": "both"
+    },
+    {
+      "from": "app",
+      "to": "layout",
+      "label": "шаблон",
+      "kind": "normal"
+    },
+    {
+      "from": "game",
+      "to": "rules",
+      "label": "вычисления",
+      "kind": "normal"
+    },
+    {
+      "from": "app",
+      "to": "rules",
+      "label": "валидация",
+      "kind": "normal"
+    },
+    {
+      "from": "clock",
+      "to": "main",
+      "label": "смена дня",
+      "kind": "normal"
+    },
+    {
+      "from": "clock",
+      "to": "health",
+      "label": "граница суток",
+      "kind": "normal"
+    },
+    {
+      "from": "system",
+      "to": "health",
+      "label": "с разрешения",
+      "kind": "optional"
+    },
+    {
+      "from": "health",
+      "to": "main",
+      "label": "шаги / сводка",
+      "kind": "optional"
+    },
+    {
+      "from": "main",
+      "to": "actions",
+      "label": "системный вызов",
+      "kind": "both"
+    },
+    {
+      "from": "assets",
+      "to": "app",
+      "label": "чтение файлов",
+      "kind": "normal"
+    },
+    {
+      "from": "assets",
+      "to": "board",
+      "label": "шахматный HTML",
+      "kind": "normal"
+    },
+    {
+      "from": "app",
+      "to": "board",
+      "label": "через MainActivity",
+      "kind": "optional"
+    },
+    {
+      "from": "build",
+      "to": "apk",
+      "label": "assembleDebug",
+      "kind": "normal"
+    },
+    {
+      "from": "tests",
+      "to": "apk",
+      "label": "логика и UI",
+      "kind": "normal"
+    },
+    {
+      "from": "android_test",
+      "to": "apk",
+      "label": "проверен запуск",
+      "kind": "normal"
+    }
+  ]
+}
