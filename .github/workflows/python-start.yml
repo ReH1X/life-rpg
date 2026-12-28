@@ -2,7 +2,7 @@ name: Python Android startup
 on:
   push:
     branches: [python-0.2.2.1]
-    paths: ['releases/LifeRPG-0.2.2.1-python.3-arm64.apk', '.github/workflows/python-start.yml', 'tests/android_start.py']
+    paths: ['releases/LifeRPG-0.2.2.1-python.4-arm64.apk', '.github/workflows/python-start.yml', 'tests/android_start.py']
 permissions:
   contents: read
 jobs:
@@ -32,6 +32,7 @@ jobs:
           adb shell settings put system screen_off_timeout 1800000
           adb shell getprop ro.product.cpu.abilist
           adb install releases/LifeRPG-0.2.2.1-python.3-arm64.apk
+          adb install -r releases/LifeRPG-0.2.2.1-python.4-arm64.apk
           python3 tests/android_start.py
       - if: failure()
         run: timeout 10 "$ANDROID_HOME/platform-tools/adb" logcat -b all -d | grep -E 'E AndroidRuntime|F DEBUG|E LifeRPG|E chromium|python.focus|Fatal signal|am_crash' | tail -150 || true
