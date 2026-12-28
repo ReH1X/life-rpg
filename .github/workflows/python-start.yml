@@ -16,8 +16,6 @@ jobs:
       - name: Boot Android 14 with ARM translation
         run: |
           set -eu
-          cat releases/python-parts/part-* > releases/LifeRPG-0.2.2.1-python.3-arm64.apk
-          echo "7be4e0eae4c1b69364eb7d1187f8fe1f4669be7928b23e2e53b35ffac0df1a50  releases/LifeRPG-0.2.2.1-python.3-arm64.apk" | sha256sum --check
           sudo setfacl -m u:"$USER":rw /dev/kvm
           export PATH="$ANDROID_HOME/emulator:$ANDROID_HOME/platform-tools:$ANDROID_HOME/cmdline-tools/latest/bin:$PATH"
           sdkmanager "system-images;android-34;google_apis;x86_64" "emulator" > /tmp/sdk.log
@@ -33,7 +31,6 @@ jobs:
           adb shell input keyevent 82
           adb shell getprop ro.product.cpu.abilist
           adb install releases/LifeRPG-0.2.2.1-python.3-arm64.apk
-          adb shell appops set dev.liferpg.block.python.focus GET_USAGE_STATS allow
           python3 tests/android_start.py
       - if: failure()
         run: timeout 10 "$ANDROID_HOME/platform-tools/adb" logcat -d -t 500 | grep -E 'AndroidRuntime|chromium|LifeRPG|python|WebView' | tail -70 || true

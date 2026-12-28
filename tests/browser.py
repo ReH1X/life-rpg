@@ -6,7 +6,7 @@ from test_python import App, Host, MAIN, json
 
 with sync_playwright() as pw:
     browser = pw.chromium.launch(
-        args=["--disable-gpu", "--single-process", "--no-zygote"],
+        args=["--disable-gpu", "--disable-software-rasterizer"],
         executable_path=os.getenv("CHROMIUM"),
     )
     a = App(":memory:", Host())
@@ -46,6 +46,15 @@ with sync_playwright() as pw:
     render(a.dispatch("open"))
     page.fill("[name=name]", "Тест")
     click("Открыть задания на сегодня")
+    page.evaluate("window.showUsage(-1,false)")
+    assert "Разреши доступ" in page.inner_text("#usageText")
+    click("Лимит и бонусы  ›")
+    for value, expected in [(175,"осталось 0 ч 5 мин"), (180,"лимит исчерпан"),
+                            (195,"сверх лимита 0 ч 15 мин")]:
+        page.evaluate("n => window.showUsage(n,true)", value)
+        assert expected in page.inner_text("#usageText")
+    assert "включены" in page.inner_text("#alertState")
+    click("‹ Назад")
     page.locator("summary").first.click()
     page.fill("[name=title]", "Книга")
     page.locator("[name=n]").first.fill("30")
