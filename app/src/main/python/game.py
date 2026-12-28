@@ -64,7 +64,7 @@ class Game:
             prev = days.get(max((x for x in days if x < self.day), default=""), {})
             days[self.day] = dict(
                 books={},
-                goals=prev.get("goals", [30, 12000]).copy(),
+                goals=prev.get("goals", [30, 15000]).copy(),
                 meals=[],
                 steps=0,
                 source="",
@@ -72,7 +72,27 @@ class Game:
             )
         self.d = days[self.day]
 
+    @property
+    def screen_base(self):
+        return self.data.get("screen_base", 180)
+
+    def rewards(self):
+        read, walk = self.d["goals"]
+        earned = []
+        if self.reading >= read:
+            earned.append("Чтение")
+        if self.walk >= walk:
+            earned.append("Шаги")
+        if self.d.get("workout"):
+            earned.append("Тренировка")
+        return earned + list(self.d.get("screen_skills", {}).values())
+
     def save(self):
+        # Keep credit when a completed course disappears or is unpinned.
+        for k in self.data["pins"]:
+            state = self.state(k)
+            if state["active"] and state.get("day:" + self.day, 0) >= 60:
+                self.d.setdefault("screen_skills", {})[k] = self.packs[k]["title"]
         self.d["complete"] = (
             self.reading >= self.d["goals"][0]
             and self.walk >= self.d["goals"][1]

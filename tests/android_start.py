@@ -1,4 +1,4 @@
-"""Install both APKs on a disposable Android emulator before running this check."""
+"""Install Focus on a disposable Android emulator before running this check."""
 
 import re
 import subprocess
@@ -33,7 +33,7 @@ def tap(node):
     adb("shell", "input", "tap", str((x + r) // 2), str((y + b) // 2))
 
 
-package = "dev.liferpg.block.python"
+package = "dev.liferpg.block.python.focus"
 component = package + "/dev.liferpg.pilot.MainActivity"
 print(adb("shell", "am", "start", "-W", "-n", component))
 wait_for("Начало пути")
@@ -42,6 +42,11 @@ adb("shell", "input", "text", "Tester")
 if "mInputShown=true" in adb("shell", "dumpsys", "input_method"):
     adb("shell", "input", "keyevent", "BACK")
 tap(wait_for("Открыть задания на сегодня"))
+wait_for("Экранное время")
+wait_for("Лимит 3 ч")
+tap(wait_for("Лимит и бонусы"))
+wait_for("Бонусы за сегодня")
+tap(wait_for("Назад"))
 wait_for("Чтение")
 tap(wait_for("Профиль"))
 wait_for("Tester")

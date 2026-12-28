@@ -118,6 +118,8 @@ class App(Game):
                     return "{}"
                 self.actions[index](values)
                 if self.response.get("action") in (
+                    "usage",
+                    "notify",
                     "board",
                     "skill",
                     "plan",
@@ -203,10 +205,55 @@ class App(Game):
             color="#" + COLORS[theme].split()[1 if theme in (1, 2, 3) else 4],
         )
 
+    def save(self):
+        super().save()
+        if hasattr(self.host, "setBudget"):
+            self.host.setBudget(self.day, self.screen_base, len(self.rewards()) * 60)
+
+    def screen_card(self, detail=False):
+        base = self.screen_base
+        earned = self.rewards()
+        total = base + 60 * len(earned)
+        def duration(n):
+            return f"{n // 60} ч" + (f" {n % 60} мин" if n % 60 else "")
+
+        content = (
+            '<h2>Экранное время</h2>'
+            f'<b>Лимит {duration(total)}</b> · {duration(base)} + {len(earned)} ч'
+            f'<progress id="usageBar" max="{total}"></progress>'
+            '<p id="usageText">Проверяю доступ…</p>'
+        )
+        if not detail:
+            return card(content + self.link("Лимит и бонусы  ›", lambda: self.push("focus")))
+
+        def change(v):
+            n = number(v["hours"], 24) * 60 + number(v["minutes"], 59)
+            check(1 <= n <= 1440, "Укажи от 1 минуты до 24 часов")
+            self.data["screen_base"] = n
+
+        return (
+            card(content + self.link("Доступ к статистике Android", lambda: self.native("usage"))
+                 + self.link("Уведомления о лимите", lambda: self.native("notify"))
+                 + '<p id="alertState"></p><small>Считаем время с разблокированным экраном. '
+                   'В фоне проверяем примерно раз в 15 минут. Android может задержать '
+                   'предупреждение. Телефон остаётся доступен.</small>')
+            + card('<h2>Бонусы за сегодня</h2>'
+                   + "".join(f"<p>✓ {h(t)} · +1 ч</p>" for t in earned)
+                   + "<p>По часу за цель чтения, цель шагов, завершённую тренировку "
+                     "и 60 минут каждого закреплённого навыка. Каждая цель учитывается раз в день. "
+                     "Бонусы сгорают в 00:00 МСК.</p>")
+            + card("<h2>Базовый лимит</h2>" + self.form(
+                field("hours", "Часы", base // 60) + field("minutes", "Минуты", base % 60),
+                "Сохранить лимит", change))
+        )
+
+    def focus(self):
+        return self.screen_card(True)
+
     def today(self):
         d = self.d
         r, w = d["goals"]
-        html = "<h1>Сегодня</h1>"
+        html = "<h1>Сегодня</h1>" + self.screen_card()
         books = "<h2>Чтение</h2>" + meter(self.reading, r, "мин.")
         for title, n in d["books"].items():
             books += fold(
@@ -328,7 +375,7 @@ class App(Game):
         return (
             html
             + self.link("Health Connect", lambda: self.push("health_screen"))
-            + "<p>LIFE RPG · 0.2.2.1-python.2</p>"
+            + "<p>LIFE RPG · 0.2.2.1-python.3</p>"
         )
 
     def traits(self):

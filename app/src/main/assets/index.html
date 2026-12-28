@@ -6,3 +6,24 @@
   // Parse the local screen in this document so images resolve beside index.html.
   document.write(window.Life.read());
 </script>
+<script>
+window.showUsage = function (used, alerts) {
+  const bar = document.getElementById('usageBar');
+  if (!bar) return;
+  const state = document.getElementById('alertState');
+  if (state) state.textContent = alerts ? 'Уведомления включены' : 'Уведомления выключены';
+  const text = document.getElementById('usageText');
+  bar.hidden = used < 0;
+  if (used < 0) {
+    text.textContent = ['', 'Разреши доступ к статистике в настройках лимита',
+      'Статистика пока недоступна', 'Для подсчёта нужен Android 9 или новее',
+      'Проверяю доступ…'][-used];
+    return;
+  }
+  const time = n => Math.floor(n / 60) + ' ч ' + n % 60 + ' мин';
+  bar.value = used;
+  const left = bar.max - used;
+  text.textContent = 'На экране ' + time(used) + ' · ' + (left > 0 ?
+    'осталось ' + time(left) : left === 0 ? 'лимит исчерпан' : 'сверх лимита ' + time(-left));
+};
+</script>

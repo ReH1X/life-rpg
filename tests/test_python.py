@@ -49,6 +49,45 @@ class TestPort(unittest.TestCase):
         self.assertIn("html", result)
         self.page = result["html"]
 
+    def test_focus(self):
+        a = self.a
+        self.assertIn("Лимит 3 ч", self.page)
+        a.manual_steps(14999)
+        a.book("Книга", 29)
+        self.assertEqual(a.rewards(), [])
+        a.manual_steps(15000)
+        a.book("Книга", 30, True)
+        a.install(skill(asset("chess.lrskill")))
+        a.state(CHESS)["active"] = True
+        a.pin(CHESS)
+        q = a.next(CHESS)["id"]
+        a.practice(CHESS, q, 59, False)
+        a.save()
+        self.assertEqual(len(a.rewards()), 2)
+        a.practice(CHESS, q, 1, True)
+        a.save()
+        a.pin(CHESS)
+        a.manual_steps(15500)
+        a.book("Ещё книга", 30)
+        a.save()
+        self.click("Лимит и бонусы  ›")
+        self.assertIn("Лимит 6 ч", self.page)
+        self.click("Сохранить лимит", hours="2", minutes="15")
+        self.assertIn("Лимит 5 ч 15 мин", self.page)
+        a.close()
+        self.a = a = App(self.path, Host())
+        self.assertEqual(len(a.rewards()), 3)
+        a.d["workout"] = True
+        a.save()
+        self.assertEqual(len(a.rewards()), 4)
+        a.manual_steps(1)
+        self.assertEqual(len(a.rewards()), 3)
+        now = a.clock()
+        a.clock = lambda: now + 86400
+        a.dispatch("day")
+        self.assertEqual(a.rewards(), [])
+        self.assertEqual(a.screen_base, 135)
+
     def test_screens(self):
         self.click("Спорт")
         self.click("Сила и выносливость")
@@ -77,6 +116,7 @@ class TestPort(unittest.TestCase):
 
     def test_day(self):
         a = self.a
+        a.d["goals"] = [30, 12000]
         a.book("Книга", 30)
         a.manual_steps("12000")
         a.save()

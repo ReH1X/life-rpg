@@ -49,6 +49,7 @@ public class MainActivity extends Activity {
         web.getSettings().setAllowUniversalAccessFromFileURLs(false);
         web.addJavascriptInterface(new LocalScreen(), "Life");
         web.setWebViewClient(new WebViewClient(){
+            @Override public void onPageFinished(WebView w,String url){showUsage();}
             @Override public boolean shouldOverrideUrlLoading(WebView w,WebResourceRequest r){
                 return !START.equals(r.getUrl().toString());
             }
@@ -86,6 +87,18 @@ public class MainActivity extends Activity {
                 web.loadUrl(START);
             }
             switch(response.optString("action")){
+                case "usage":
+                    if (Build.VERSION.SDK_INT < 28) toast("Нужен Android 9 или новее");
+                    else startActivity(new Intent(android.provider.Settings.ACTION_USAGE_ACCESS_SETTINGS));
+                    break;
+                case "notify":
+                    if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission("android.permission.POST_NOTIFICATIONS") != 0
+                            && !getPreferences(0).getBoolean("asked",false)) {
+                        getPreferences(0).edit().putBoolean("asked",true).apply();
+                        requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"},50);
+                    } else startActivity(new Intent(android.provider.Settings.ACTION_APP_NOTIFICATION_SETTINGS)
+                            .putExtra(android.provider.Settings.EXTRA_APP_PACKAGE,getPackageName()));
+                    break;
                 case "ring": ring(); break;
                 case "board": board(response.getString("data"));break;
                 case "skill": case "plan":
@@ -121,9 +134,49 @@ public class MainActivity extends Activity {
     @Override public void onBackPressed(){if(home)super.onBackPressed();else send("back","","");}
     @Override protected void onResume(){
         super.onResume();
+        refreshUsage();
         send("resume","","");
         watch();
         if(app.callAttr("linked").toBoolean())sync();
+    }
+    private long minutes = -4;
+    private boolean enabled;
+    private final Runnable tick = this::refreshUsage;
+    public void setBudget(String date, int base, int bonus) {
+        android.content.SharedPreferences p = ScreenTimeJob.prefs(this);
+        if (date.equals(p.getString("day","")) && base==p.getInt("base",-1)
+                && bonus==p.getInt("bonus",-1)) return;
+        p.edit().putString("day",date).putInt("base",base).putInt("bonus",bonus).apply();
+        if (hasWindowFocus()) refreshUsage();
+    }
+    private void refreshUsage() {
+        handler.removeCallbacks(tick);
+        handler.postDelayed(tick,60000);
+        ScreenTimeJob.worker.execute(() -> {
+            long result = -2;
+            boolean alerts = false;
+            try {
+                result = ScreenTimeJob.sample(getApplicationContext());
+                alerts = ScreenTimeJob.alerts(this);
+                ScreenTimeJob.schedule(this);
+            } catch (RuntimeException e) { android.util.Log.w("LifeRPG","Screen time",e); }
+            final long value = result;
+            final boolean active = alerts;
+            handler.post(() -> {
+                minutes = value;
+                enabled = active;
+                showUsage();
+            });
+        });
+    }
+    private void showUsage() {
+        if (app!=null && web!=null) web.evaluateJavascript(
+            "window.showUsage && window.showUsage("+minutes+","+enabled+")",null);
+    }
+    @Override protected void onPause() {
+        handler.removeCallbacks(tick);
+        handler.removeCallbacks(midnight);
+        super.onPause();
     }
     private void watch(){
         handler.removeCallbacks(midnight);
@@ -156,6 +209,7 @@ public class MainActivity extends Activity {
     public boolean hasSteps(){return available() && allowed(0);}
     @Override public void onRequestPermissionsResult(int code,String[] p,int[] grants){
         super.onRequestPermissionsResult(code,p,grants);
+        if(code==50){ refreshUsage(); return; }
         if(code!=49)return;
         boolean any=false;
         for(int i=0;i<permissions.length;i++)any|=allowed(i);
