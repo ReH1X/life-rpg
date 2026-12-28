@@ -4,11 +4,11 @@ import re
 from html import escape
 
 from game import Game
+from courses import CATALOG, breakdown, course_pack, duration, totals
 from layout import COLORS, TABS, THEMES, head, icon
 from rules import (
     BOOK,
     CHESS,
-    PLANNED,
     check,
     label,
     number,
@@ -375,7 +375,7 @@ class App(Game):
         return (
             html
             + self.link("Health Connect", lambda: self.push("health_screen"))
-            + "<p>LIFE RPG · 0.2.2.1-python.3</p>"
+            + "<p>LIFE RPG · 0.2.2.1-python.4</p>"
         )
 
     def traits(self):
@@ -507,6 +507,7 @@ class App(Game):
                 "<h2>"
                 + h(p["title"])
                 + "</h2>"
+                + self.summary(breakdown(p, state))
                 + meter(n, len(p["quests"]), "квестов")
                 + self.link("Открыть  ›", lambda k=k: self.push("course", k))
             )
@@ -520,16 +521,51 @@ class App(Game):
                     lambda _, f=file: self.preview("skill", self.asset(f + ".lrskill")),
                 )
         html += self.link("Импортировать .lrskill", lambda: self.native("skill"))
-        html += "<h2>Будущие курсы</h2><p>Ориентировочное время на освоение основ</p>"
-        for lo, hi, title, color in [
-            (0, 100, "Простые · до 100 ч", "207346"),
-            (100, 300, "Средние · 101–300 ч", "ad4905"),
-            (300, 1000, "Сложные · свыше 300 ч", "ae303a"),
-        ]:
-            html += "<h3>" + title + "</h3>"
-            for name, hours in PLANNED:
-                if lo < hours <= hi:
-                    html += f'<div class="tier" style="background:#{color}">{name}<b>{hours} ч</b></div>'
+        html += "<h2>Каталог курсов</h2><p>Оценки времени на самостоятельную практику</p>"
+
+        def choose(key):
+            self.pending = course_pack(key)
+            self.push("preview_skill")
+
+        for key in CATALOG:
+            pack = course_pack(key)
+            if pack["id"] in self.packs:
+                continue
+            units = breakdown(pack, {})
+            plan, _ = totals(units)
+            html += card(
+                f"<small>{len(units)} подкурсов · {duration(plan)}</small>"
+                + self.link(pack["title"], lambda key=key: choose(key))
+            )
+        return html
+
+    def summary(self, units):
+        plan, actual = totals(units)
+        return (f"<p>Подкурсов · {len(units)}</p><b>План · {duration(plan)}</b>"
+                f"<p>Записано · {duration(actual)}</p>")
+
+    def syllabus(self, pack, state=None):
+        units = breakdown(pack, state or {})
+        html = "<h2>Подкурсы</h2>"
+        for i, unit in enumerate(units, 1):
+            rows = unit["quests"]
+            done = unit["done"]
+            body = ""
+            for q in rows:
+                label = h(q["title"]) + " · " + duration(q["minutes"])
+                if state is None:
+                    body += f"<p>{label}</p>"
+                else:
+                    if state.get("done:" + q["id"]):
+                        label = "✓ " + label
+                    body += self.button(label, lambda _, q=q: self.push("lesson", pack["id"], q["id"]), "link", True)
+            title = f"{i}. {unit['title']} · {duration(unit['plan'])}"
+            if state is not None:
+                title += f" · {done}/{len(rows)}"
+                if done == len(rows):
+                    title = "✓ " + title
+                body = f"<p>Записано · {duration(unit['actual'])}</p>" + body
+            html += fold(title, body)
         return html
 
     def preview_skill(self):
@@ -542,8 +578,9 @@ class App(Game):
 
         return card(
             f"<h2>{h(p['title'])}</h2><p>{h(p['description'])}</p>{len(p['quests'])} квестов · {h(p['version'])}<p>{h(p['author'])}</p>"
+            + self.summary(breakdown(p, {}))
             + self.button("Добавить навык", confirm)
-        )
+        ) + self.syllabus(p)
 
     def pin(self, k):
         pins = self.data["pins"]
@@ -620,6 +657,7 @@ class App(Game):
         state = self.state(k)
         pinned = k in self.data["pins"]
         html = "<h1>" + h(p["title"]) + "</h1>"
+        html += self.summary(breakdown(p, state))
         q = self.next(k)
         if not q:
             html += card("✓ Курс освоен")
@@ -648,8 +686,8 @@ class App(Game):
                 )
 
             html += card(
-                self.quest(k, q)
-                + f'<p>План · {q["minutes"]} мин. · Записано {state.get("time:" + q["id"], 0)} мин.</p><form onsubmit="return false">'
+                f"<small>{h(p['nodes'][q['node']]['title'])}</small>" + self.quest(k, q)
+                + f'<p>План · {duration(q["minutes"])} · Записано {duration(state.get("time:" + q["id"], 0))}</p><form onsubmit="return false">'
                 + field("n", "Минуты занятия")
                 + self.button("Записать время", lambda v: log(v, False))
                 + self.button("Завершить квест", lambda v: log(v, True))
@@ -660,7 +698,7 @@ class App(Game):
                 "Приостановить навык", lambda: self.state(k).update(active=False)
             )
         html += self.link("Материалы  ›", lambda: self.push("materials", k))
-        return html + self.link("Все квесты  ›", lambda: self.push("quests", k))
+        return html + self.link("Все квесты  ›", lambda: self.push("quests", k)) + self.syllabus(p, state)
 
     def materials(self, k):
         p = self.packs[k]
@@ -677,23 +715,12 @@ class App(Game):
 
     def quests(self, k):
         p = self.packs[k]
-        html = "<h1>Квесты</h1>"
-        for node in p["nodes"].values():
-            body = ""
-            for q in p["quests"].values():
-                if q["node"] == node["id"]:
-                    title = ("✓ " if self.state(k).get("done:" + q["id"]) else "") + q[
-                        "title"
-                    ]
-                    body += self.link(
-                        title, lambda q=q: self.push("lesson", k, q["id"])
-                    )
-            if body:
-                html += fold(node["title"], body)
-        return html
+        return "<h1>Квесты</h1>" + self.syllabus(p, self.state(k))
 
     def lesson(self, k, qid):
-        return card(self.quest(k, self.packs[k]["quests"][qid]))
+        q = self.packs[k]["quests"][qid]
+        actual = self.state(k).get("time:" + qid, 0)
+        return card(self.quest(k, q) + f"<p>План · {duration(q['minutes'])} · Записано · {duration(actual)}</p>")
 
     def sport(self):
         b = self.data["block"]

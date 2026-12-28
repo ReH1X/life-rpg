@@ -10,7 +10,8 @@ from datetime import datetime
 MAIN = Path(__file__).resolve().parents[1] / "app/src/main"
 sys.path.insert(0, str(MAIN / "python"))
 from screens import App
-from rules import level, streak, skill, training, CHESS, BOOK, MSK, PLANNED
+from courses import CATALOG, breakdown, course_pack, duration, totals
+from rules import level, streak, skill, training, CHESS, BOOK, MSK
 
 
 def asset(name):
@@ -88,6 +89,46 @@ class TestPort(unittest.TestCase):
         self.assertEqual(a.rewards(), [])
         self.assertEqual(a.screen_base, 135)
 
+    def test_catalog(self):
+        for key, hours in zip(CATALOG, [50,80,100,120,180,220,250,300,400,450,500,600], strict=True):
+            pack = course_pack(key)
+            groups = breakdown(pack, {})
+            self.assertEqual(len(groups), 5)
+            self.assertEqual(totals(groups), (hours * 60, 0))
+            self.a.install(pack)
+            k = pack["id"]
+            self.a.state(k)["active"] = True
+            for _ in range(10):
+                q = self.a.next(k)
+                self.a.practice(k, q["id"], 2, True)
+            self.assertIsNone(self.a.next(k))
+            self.assertEqual(totals(breakdown(pack, self.a.state(k))), (hours * 60, 20))
+
+    def test_subcourses(self):
+        self.click("Навыки")
+        self.click("Программирование")
+        self.assertIn("План · 500 ч", self.page)
+        self.assertIn("Основы Python · 60 ч", self.page)
+        self.click("Добавить навык")
+        self.click("Начать курс")
+        self.click("Записать время", n="45")
+        self.click("Завершить квест", n="35")
+        self.click("Записать время", n="15")
+        self.assertIn("Записано · 1 ч 35 мин", self.page)
+        self.assertIn("Основы Python · 60 ч · 1/2", self.page)
+        self.a.close()
+        self.a = App(self.path, Host())
+        k = "life.study.code"
+        self.assertEqual(totals(breakdown(self.a.packs[k], self.a.state(k))), (30000, 95))
+
+    def test_minutes(self):
+        pack = skill(asset("chess.lrskill"))
+        groups = breakdown(pack, {})
+        self.assertEqual(totals(groups), (12000, 0))
+        next(iter(pack["quests"].values()))["minutes"] += 17
+        self.assertEqual(duration(totals(breakdown(pack, {}))[0]), "200 ч 17 мин")
+        self.assertEqual(totals(breakdown(skill(asset("bookcraft.lrskill")), {})), (1800, 0))
+
     def test_screens(self):
         self.click("Спорт")
         self.click("Сила и выносливость")
@@ -103,7 +144,7 @@ class TestPort(unittest.TestCase):
         self.click("Достижения")
         self.assertIn("Без пропусков", self.page)
         self.click("Навыки")
-        for title, _ in PLANNED:
+        for title, _ in CATALOG.values():
             self.assertIn(title, self.page)
         self.click("Шахматы")
         self.click("Добавить навык")
