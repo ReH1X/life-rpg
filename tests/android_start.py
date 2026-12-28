@@ -30,6 +30,7 @@ def wait_for(text):
 
 def tap(node):
     x, y, r, b = map(int, re.findall(r"\d+", node.get("bounds")))
+    print("Tap", node.get("text"), node.get("bounds"))
     adb("shell", "input", "tap", str((x + r) // 2), str((y + b) // 2))
 
 

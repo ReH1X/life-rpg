@@ -29,8 +29,9 @@ jobs:
           timeout 60 adb wait-for-device
           timeout 240 bash -c 'until adb shell getprop sys.boot_completed | grep -q 1; do sleep 2; done'
           adb shell input keyevent 82
+          adb shell settings put system screen_off_timeout 1800000
           adb shell getprop ro.product.cpu.abilist
           adb install releases/LifeRPG-0.2.2.1-python.3-arm64.apk
           python3 tests/android_start.py
       - if: failure()
-        run: timeout 10 "$ANDROID_HOME/platform-tools/adb" logcat -d -t 500 | grep -E 'AndroidRuntime|chromium|LifeRPG|python|WebView' | tail -70 || true
+        run: timeout 10 "$ANDROID_HOME/platform-tools/adb" logcat -b all -d | grep -E 'E AndroidRuntime|F DEBUG|E LifeRPG|E chromium|python.focus|Fatal signal|am_crash' | tail -150 || true
