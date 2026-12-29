@@ -2,6 +2,7 @@ name: Kotlin Android upgrade
 on:
   push:
     branches: [kotlin]
+    paths: ["app/**", "releases/*.apk"]
 permissions:
   contents: read
 jobs:
