@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="ru">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#122b30">
+<title>Год дома · LIFE RPG 2027</title>
+<style>
+*{box-sizing:border-box}
+:root{--paper:#f2f4ee;--ink:#152f31;--line:#dce3db;--muted:#536765;--forest:#0f624d;--mint:#76f4ba}
+body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.52 system-ui,-apple-system,Arial,sans-serif}
+button,select{font:inherit;color:inherit;cursor:pointer;border:0;background:transparent}
+button{touch-action:manipulation}
+button:focus-visible,summary:focus-visible,select:focus-visible{outline:3px solid #ecae44;outline-offset:2px}
+p,h1,h2,h3{margin:0}
+h1{font-size:clamp(30px,5vw,52px);letter-spacing:-.045em;line-height:1.1}
+h2{line-height:1.24;font-size:24px;letter-spacing:-.035em}
+h3{font-size:17px;line-height:1.25}
+.wrap{max-width:1100px;margin:auto;padding:0 24px}
+header{background:#122b30;color:white;padding:21px 0 48px}
+.flex,.top,.stat,.controls,.switch{display:flex;align-items:center;gap:12px;justify-content:space-between}
+.top{margin-bottom:24px}
+.brand,.tag{font-size:11px;font-weight:780;letter-spacing:.16em;text-transform:uppercase}
+.brand{display:flex;align-items:center;gap:10px;color:var(--mint)}
+header .tag{color:#aad5ca}
+.ghost{font-size:13px;font-weight:650;border:1px solid #587071;color:white;border-radius:10px;padding:8px 13px}
+.controls{align-items:end;flex-wrap:wrap}
+#phase{color:white;background:#1c4145;font-weight:600;width:100%;max-width:400px;border:1px solid #507372;border-radius:12px;padding:12px;font-size:15px;min-width:0}
+main.wrap{margin-top:-26px;padding-bottom:50px}
+.panel{background:#fff;border:1px solid var(--line);border-radius:21px;padding:22px;min-width:0}
+.muted,small{color:var(--muted);font-size:14px}
+.tag{color:var(--forest)}
+#summary{margin:6px 0 15px;max-width:810px}
+#bars{display:grid;grid-template-columns:repeat(var(--n),1fr);gap:6px;align-items:stretch}
+.bar{border:1px solid transparent;border-radius:12px;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:5px;padding:8px 3px 5px;min-width:0;font-weight:750;font-size:14px}
+.bar i{border-radius:5px;background:var(--bar);width:72%;max-width:68px}
+.bar[aria-pressed=true]{border-color:#28614e;background:#edf6ef}
+.legend{display:flex;flex-wrap:wrap;gap:9px 18px;justify-content:center;font-size:12px;color:var(--muted);margin:12px 0 0}
+.legend i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:5px}
+#selection{margin:23px 0 14px}
+#selection .tag{margin-bottom:5px}
+.arrow{border-radius:12px;width:42px;height:42px;background:white;border:1px solid var(--line);font-size:24px;line-height:1}
+button:disabled{opacity:.35;cursor:initial}
+.switch{gap:7px;flex-shrink:0}
+#days{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;margin:12px 0}
+.date{padding:11px 3px;text-align:center;border-radius:14px;background:white;border:1px solid var(--line);font-size:13px}
+.date span,.date b,.date small{display:block}
+.date b{font-size:16px}
+.date[aria-pressed=true]{color:white;background:var(--forest);border-color:var(--forest)}
+.date[aria-pressed=true] small{color:#e0ffef}
+.date small{margin-top:5px;font-size:12px}
+#session{display:grid;grid-template-columns:1.22fr 1fr;gap:15px;align-items:start}
+#note{margin:9px 0 13px;font-size:14px}
+#duration{white-space:nowrap;background:#eaf5ec;color:var(--forest);padding:6px 10px;border-radius:20px;font-size:13px;font-weight:700}
+details{border-top:1px solid var(--line);padding:12px 0}
+summary{cursor:pointer;font-weight:700}
+details p{margin-top:8px;font-size:15px}
+.exercise{border-top:1px solid var(--line);display:block;text-align:left;width:100%;padding:13px 8px;line-height:1.4}
+.exercise b,.exercise small,.exercise span{display:block}
+.exercise b{font-size:16px}
+.exercise span{color:var(--forest);font-size:14px;font-weight:700;margin:4px 0}
+.exercise small{font-size:13px}
+.exercise[aria-pressed=true]{background:#ecf6f1;box-shadow:inset 3px 0 var(--forest)}
+#visual{position:sticky;top:12px}
+#visual p,.tech p{font-size:15px;margin:10px 0}
+#visual h2{margin:6px 0 12px}
+.illustration{background:#10242c;border-radius:16px;padding:7px;overflow:hidden}
+.illustration .pose{max-height:168px}
+.illustration .atlas{margin:auto}
+#guide{margin-top:18px}
+#guide h2{margin-bottom:16px}
+#overview{padding:14px 0 0;margin-top:14px}
+#overview summary{font-size:14px;color:var(--forest)}
+table{font-size:14px;width:100%;border-collapse:collapse;line-height:1.3}
+td,th{text-align:left;padding:9px 4px;border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums}
+th{color:var(--muted)}
+tr.sel{background:#e3f4eb}
+.attribution{margin-top:20px;font-size:13px;color:var(--muted)}
+a{color:var(--forest)}
+#forPrint{display:none}
+@media(max-width:720px){
+.wrap{padding:0 12px}.panel{padding:16px;border-radius:17px}header{padding:15px 0 40px}.top{margin-bottom:17px}
+#phase{max-width:none}.controls{gap:14px}#session{display:block}#visual{display:none}
+#bars{gap:2px}#days{gap:3px}.date{border-radius:10px;padding:9px 0}.date small{display:none}.date b{font-size:12px}.date span{font-size:11px}
+#selection h2{font-size:20px}h2{font-size:21px}.legend{font-size:11px;gap:6px 9px}.bar{padding:6px 0;font-size:13px}
+#overview table{font-size:11px}th,td{padding:8px 2px}.arrow{height:37px;width:37px}#selection{margin-top:18px}
+.brand{font-size:10px;letter-spacing:.09em}.ghost{font-size:12px;padding:7px 9px}
+.tech{padding:5px 0 8px}.tag{letter-spacing:.1em}
+}
+@media(max-width:370px){.date b,.date span{font-size:10px}#days{gap:2px}.date{border:0}.brand{font-size:9px}}
+@media print{header,main.wrap{display:none}body{background:white;color:#17282b;font-size:11pt}#forPrint{display:block}article{break-before:page}article:first-child{break-before:auto}tr{break-inside:avoid}h2,h3{margin:8pt 0}table{font-size:10pt}}
+</style>
+<header><div class="wrap">
+<div class="top"><div class="brand"><svg width="26" height="26" viewBox="0 0 28 28" fill="none" stroke="#76f4ba" stroke-width="3"><path d="M2 21L10 7M10 21L18 7M18 21L26 7"/></svg>LIFE RPG · FIRST STEPS</div>
+<button class="ghost" id="print">Печать недели</button></div>
+<div class="controls"><div><div class="tag">2027 &nbsp; / &nbsp; Домашние тренировки</div><h1>Год в движении</h1></div>
+<select id="phase" aria-label="Блок тренировок"></select></div>
+</div></header>
+<main class="wrap">
+<section class="panel">
+<div id="range" class="tag"></div><p id="summary"></p>
+<div id="bars" aria-label="Недели блока"></div><div class="legend" id="legend"></div>
+<details id="overview"><summary>Сравнить недели блока</summary><div id="table"></div></details>
+</section>
+<div class="flex" id="selection">
+<div><div id="label" class="tag"></div><h2 id="week"></h2></div>
+<div class="switch"><button class="arrow" aria-label="Предыдущая неделя" id="prev">‹</button>
+<button class="arrow" id="next" aria-label="Следующая неделя">›</button></div>
+</div>
+<div id="days"></div>
+<div id="session"><section class="panel">
+<div class="stat"><h2 id="title"></h2><span id="duration"></span></div>
+<p class="muted" id="note"></p>
+<div id="exercises"></div></section>
+<section class="panel" id="visual"></section></div>
+<section class="panel" id="guide"><h2>Как заниматься дома</h2></section>
+<p class="attribution">LIFE RPG · 52 недели и день итогов 31 декабря. Время примерное. На силуэтах зелёным выделены основные мышцы. Увеличение минеральной плотности костей и прочности связок по выполненным повторам определить нельзя. Программа рассчитана на самостоятельную практику при отсутствии медицинских ограничений. Рекомендации и исследования — <a href="https://acsm.org/resistance-training-guidelines-update-2026/">ACSM</a>, <a href="https://pubmed.ncbi.nlm.nih.gov/27747846/">Bohm и соавторы</a>, <a href="https://www.niams.nih.gov/health-topics/exercise-your-bone-health">NIAMS</a>.</p>
+</main>
+<div id="forPrint"></div>
+<script>
+const data=/*TRAINING_DATA*/;
+const $=id=>document.getElementById(id);
+const colors={5:'#509498',6:'#39a779',7:'#ce9538',8:'#d25f3c'};
+const named={5:'Разгрузка',6:'Входная',7:'Средняя',8:'Тяжёлая'};
+const mobile=matchMedia('(max-width:720px)');
+let w=0,d=0,active=3;
+$('phase').innerHTML=data.phases.map(([t],i)=>'<option value="'+i+'">'+(i===6?'Финал':'Блок '+(i+1))+' · '+t+'</option>').join('');
+$('legend').innerHTML=[6,7,8,5].map(n=>'<span><i style="background:'+colors[n]+'"></i>'+named[n]+'</span>').join('');
+$('guide').innerHTML+=data.guide.map(([t,v])=>'<details><summary>'+t+'</summary><p>'+v+'</p></details>').join('');
+const range=(n,offset=0)=>Array.from({length:n},(_,i)=>i+offset);
+function el(t,cls='',content=''){
+ const e=document.createElement(t);e.className=cls;e.innerHTML=content;return e;
+}
+function date(i){return data.days[i][0]}
+function selectWeek(i) {
+ w=i;
+ if(d===7&&i!==51)d=0;
+ const phase=Math.floor(i/8),first=phase*8,sz=phase===6?4:8;
+ const [level,effort,spare]=data.weeks[i];
+ $('phase').value=phase;
+ $('range').textContent=date(first*7)+' — '+date(phase===6?364:first*7+55)+'  /  '+(sz*5)+' занятий';
+ $('summary').textContent=data.phases[phase][1];
+ $('bars').style.setProperty('--n',sz);
+ $('bars').replaceChildren();
+ let table='<table><thead><tr><th>Нед.</th><th>Присед</th><th>Шаг</th><th>Круги</th><th>День 6</th></tr></thead><tbody>';
+ for (const j of range(sz,first)){
+   const [nm,e,s,p]=data.weeks[j], btn=el('button','bar','<i style="--bar:'+colors[e]+';height:'+((e-3)*12)+'px"></i>'+(j+1));
+   btn.setAttribute('aria-pressed',j===i);
+   btn.setAttribute('aria-label','Неделя '+(j+1)+' · '+nm);
+   btn.onclick=()=>selectWeek(j);$('bars').append(btn);
+   const [n,f,r]=p.intervals;
+   table+='<tr class="'+(j===i?'sel':'')+'"><td>'+ (j+1)+'</td><td>'+p.sets+' × '+p.reps+'</td><td>'+p.steady+' мин</td><td>'+p.rounds+'</td><td>'+(n?n+' × '+f+'/'+r+' с':Math.max(15,p.steady-6)+' мин')+'</td></tr>';
+ }
+ $('table').innerHTML=table+'</tbody></table><p class="muted">Присед и отжимания в первый день. Шаг во второй день. Интервалы в шестой день указаны в секундах — быстро / спокойно.</p>';
+ $('week').textContent='Неделя '+(i+1)+' · '+level.toLowerCase();
+ $('label').textContent='Силовая до '+effort+'/10  ·  запас '+spare+' повтора';
+ $('prev').disabled=i===0;$('next').disabled=i===51;
+ selectDay(d);
+}
+function dose(it){
+ const [name,key,n,reps,sec,rest]=it;
+ let val=n+' × '+(reps?reps+' повт.':(sec%60?sec+' с':sec/60+' мин'));
+ if(reps&&/кажд/.test(name)) val+=' на сторону';
+ if(/чередуй/.test(name)) val+=' · по '+n/2+' на сторону';
+ if(rest) val+=' · отдых '+rest+' с';
+ return val
+}
+function technique(key){
+ const [muscle,cue,option,pose,atlas]=data.atlas[key];
+ return '<div class="illustration">'+pose+atlas+'</div><p><b>'+muscle+'</b></p><p>'+cue+'</p><p class="muted">'+option+'</p>';
+}
+function selectExercise(index,allowClose){
+ const list=$('exercises');
+ list.querySelectorAll('.tech').forEach(e=>e.remove());
+ active=mobile.matches&&allowClose&&active===index?-1:index;
+ const buttons=list.querySelectorAll('button.exercise');
+ buttons.forEach((b,i)=>b.setAttribute('aria-pressed',i===active));
+ if(active<0)return;
+ const btn=buttons[active],key=btn.dataset.key;
+ $('visual').innerHTML='<div class="tag">Техника и мышцы</div><h2>'+key+'</h2>'+technique(key);
+ if(mobile.matches){
+   btn.after(el('div','tech',technique(key)));
+   if(allowClose)btn.scrollIntoView({block:'start',behavior:'instant'});
+ }
+}
+function selectDay(idx){
+ d=idx;
+ const today=7*w+d,[dt,title,minutes,note,ids]=data.days[today];
+ $('days').style.gridTemplateColumns='repeat('+(w===51?8:7)+',1fr)';
+ $('days').replaceChildren();
+ for(const j of range(w===51?8:7)){
+   const off=w*7+j, [date,t,min]=data.days[off];
+   const short=['Сила','Шаг','Тяга','Отдых','Круг','Кардио','Отдых','Итог'][j];
+   const btn=el('button','date','<span>'+date+'</span><b>'+short+'</b><small>'+(min?'≈ '+min+' мин':'—')+'</small>');
+   btn.setAttribute('aria-pressed',j===d);btn.onclick=()=>selectDay(j);$('days').append(btn);
+ }
+ $('title').textContent=title;$('note').textContent=note;
+ $('duration').textContent=minutes?'≈ '+minutes+' мин':dt;
+ const list=$('exercises');list.replaceChildren();$('visual').hidden=!ids.length;
+ if(!ids.length){
+   list.innerHTML='<p class="muted">'+(today===364?'Сравни повторения при одинаковом запасе, темп шага и комфортную амплитуду движения.':'Следующее занятие — по календарю. Оставь день для восстановления.')+'</p>';
+   return;
+ }
+ list.append(el('div','muted','Выбери упражнение, чтобы увидеть технику и мышцы.'));
+ ids.forEach((id,i)=>{
+   const item=data.items[id],[name,key]=item;
+   const [title,...extra]=name.split(' · ');
+   const heading=title.startsWith('Круг ')?title+' · '+extra.shift():['Разминка','Заминка','Подготовка','Быстрый шаг на месте','Спокойная ходьба'].includes(title)?name:title;
+   const btn=el('button','exercise','<b>'+heading+' ›</b><span>'+dose(item)+'</span><small>'+data.atlas[key][0]+'</small>');
+   btn.dataset.key=key;btn.onclick=()=>selectExercise(i,true);list.append(btn)
+ });
+ selectExercise([0,2,4].includes(d)?3:2,false);
+}
+$('phase').onchange=()=>{d=0;selectWeek(Number($('phase').value)*8)};
+$('prev').onclick=()=>selectWeek(w-1);
+$('next').onclick=()=>selectWeek(w+1);
+mobile.addEventListener('change',()=>selectDay(d));
+$('print').onclick=()=>window.print();
+window.addEventListener('beforeprint',()=>{
+ const area=$('forPrint');area.replaceChildren();
+ for(let j=0;j<(w===51?8:7);j++){
+   const [date,title,min,note,ids]=data.days[7*w+j];
+   let html='<small>LIFE RPG · '+$('week').textContent+' · 2027</small><h2>'+date+' · '+title+'</h2><p>'+note+'</p>';
+   if(ids.length)html+='<table><tr><th>Движение</th><th>Объём</th><th>Мышцы</th></tr>'+ids.map(id=>'<tr><td>'+data.items[id][0]+'</td><td>'+dose(data.items[id])+'</td><td>'+data.atlas[data.items[id][1]][0]+'</td></tr>').join('')+'</table>';
+   area.append(el('article','',html))
+ }
+});
+selectWeek(0);
+</script></html>
