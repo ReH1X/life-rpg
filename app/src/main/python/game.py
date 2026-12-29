@@ -3,6 +3,7 @@ import sqlite3
 import time
 from datetime import date, datetime, timedelta
 
+from annual import annual, length, row_at, year
 from rules import (
     BOOK,
     CHESS,
@@ -71,6 +72,16 @@ class Game:
                 complete=False,
             )
         self.d = days[self.day]
+        start = self.data.get("year_start")
+        if start and self.day >= start:
+            self.activate_year(start)
+        b = self.data["block"]
+        if annual(b) and 7 <= self.offset < length(b) and "gentle" not in self.d:
+            # First visit after a gap: avoid jumping straight into sharp intervals.
+            self.d["gentle"] = not any(
+                days.get(self.day_at(b, self.offset-i), {}).get("workout")
+                for i in range(1,8)
+            ) and not (self.d.get("done") or self.d.get("end"))
 
     @property
     def screen_base(self):
@@ -123,9 +134,9 @@ class Game:
 
     @property
     def session(self):
-        if not 0 <= self.offset < 56:
+        if not self.data["block"] or not 0 <= self.offset < length(self.data["block"]):
             return []
-        return steps(self.data["block"]["days"][self.offset])
+        return steps(row_at(self.data["block"], self.offset, self.d))
 
     @property
     def completed(self):
@@ -196,10 +207,29 @@ class Game:
         if done:
             state["done:" + qid] = True
 
+    def activate_year(self, start):
+        old = self.data["block"]
+        if old and old["start"] < start:
+            self.data["archives"].append(dict(old, until=start))
+        self.data["block"] = year(start)
+        self.data.pop("year_start", None)
+
+    def schedule_year(self, start):
+        check(start >= self.day)
+        old = self.data["block"]
+        check(not annual(old) or self.offset >= length(old))
+        if start == self.day:
+            check(not (self.d.get("done") or self.d.get("end") or self.d.get("workout")),
+                  "Сегодня уже есть тренировка. Начни завтра.")
+            self.d.pop("sick", None)
+            self.activate_year(start)
+        else:
+            self.data["year_start"] = start
+
     def start(self, plan):
         old = self.data["block"]
         if old:
-            check(self.offset >= 56, "Сначала заверши текущий блок")
+            check(self.offset >= length(old), "Сначала заверши текущий блок")
             self.data["archives"].append(old)
         self.data["block"] = dict(plan, start=self.day)
 
@@ -220,7 +250,12 @@ class Game:
             d.update(end=0, rest=False)
         elif action == "expired":
             check(0 < end <= now)
-            d.update(end=0 if d["rest"] else -1, rest=False)
+            if (not d["rest"] and annual(self.data["block"]) and item.get("chain")
+                    and index+1 < len(self.session)):
+                next_time = self.session[index+1]["seconds"]
+                d.update(done=index+1, end=now+next_time*1000, rest=False)
+            else:
+                d.update(end=0 if d["rest"] else -1, rest=False)
         elif action == "done":
             check(end == (-1 if "seconds" in item else 0))
             rest = item["rest"] if index + 1 < len(self.session) else 0

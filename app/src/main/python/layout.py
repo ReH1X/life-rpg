@@ -62,7 +62,7 @@ input{color:var(--ink);background:var(--bg);border:1px solid var(--quiet)}
 nav{position:fixed;bottom:0;left:0;right:0;display:flex;background:var(--card);padding:6px 3px 9px;box-shadow:0 -1px 5px #0001}
 nav button{font-size:clamp(10px,3vw,13px);padding:5px 0;background:none;color:var(--quiet);margin:0}
 nav .selected{color:var(--color);background:var(--bg)}
-svg{display:block;width:25px;height:25px;margin:0 auto 4px;stroke:currentColor;stroke-width:1.7;fill:none;stroke-linecap:round;stroke-linejoin:round}
+svg:not(.atlas):not(.pose){display:block;width:25px;height:25px;margin:0 auto 4px;stroke:currentColor;stroke-width:1.7;fill:none;stroke-linecap:round;stroke-linejoin:round}
 progress{display:block;width:100%;height:8px;margin:9px 0 13px;border:0;border-radius:10px;overflow:hidden}
 progress::-webkit-progress-bar{background:#93877730}progress::-webkit-progress-value{background:var(--color)}
 img{width:100%;object-fit:cover;border-radius:12px;max-height:210px}

@@ -4,6 +4,9 @@ import re
 from html import escape
 
 from game import Game
+from atlas import MOVES, key_for, muscle_map, movement
+from annual import intensity, description
+from annual import GUIDE, PHASES, WEEK, annual, length, row_at, stage, year
 from courses import CATALOG, breakdown, course_pack, duration, totals
 from layout import COLORS, TABS, THEMES, head, icon
 from rules import (
@@ -375,7 +378,7 @@ class App(Game):
         return (
             html
             + self.link("Health Connect", lambda: self.push("health_screen"))
-            + "<p>LIFE RPG · 0.2.2.1-python.4</p>"
+            + "<p>LIFE RPG · 0.2.2.1-python.5</p>"
         )
 
     def traits(self):
@@ -725,13 +728,37 @@ class App(Game):
     def sport(self):
         b = self.data["block"]
         html = "<h1>Спорт</h1>"
+        active = b and 0 <= self.offset < length(b)
+        scheduled = self.data.get("year_start")
+        if scheduled:
+            html += card(f"<h2>Год дома · старт {scheduled}</h2>"
+                         + self.link("Посмотреть год", lambda: self.push("calendar", year(scheduled), True))
+                         + self.link("Отменить запланированный старт", lambda: self.data.pop("year_start", None)))
+        elif not (active and annual(b)):
+            html += card(
+                "<h2>Год дома</h2><p>6 блоков по 8 недель и 4 недели закрепления. Три силовых дня, два кардиодня и два дня отдыха.</p>"
+                + self.button("Домашняя программа", lambda _: self.push("year_preview"))
+            )
         if b:
             html += "<h2>" + h(b["title"]) + "</h2>"
-            if 0 <= self.offset < 56:
-                row = b["days"][self.offset]
-                body = f"<p>Неделя {self.offset // 7 + 1} · День {self.offset + 1} из 56</p><h2>{h(row['title'])}</h2>"
+            if active:
+                row = row_at(b, self.offset, self.d)
+                if annual(b):
+                    k = stage(self.offset)
+                    period = "Итоги года" if self.offset == 364 else f"Неделя {self.offset//7+1} из 52"
+                    body = f"<small>{period} · День {self.offset+1} из 365</small><p>{PHASES[k][0]}</p>"
+                    if self.offset < 364:
+                        body += "<strong>" + intensity(self.offset//7, self.d.get("gentle"))[0] + "</strong>"
+                else:
+                    body = f"<p>Неделя {self.offset // 7 + 1} · День {self.offset + 1} из 56</p>"
+                body += f"<h2>{h(row['title'])}</h2>"
+                if annual(b):
+                    if row.get("minutes"):
+                        body += f"<strong>Около {row['minutes']} мин</strong>"
+                    body += f"<p>{h(row['note'])}</p>"
                 if not self.session:
-                    body += "Сегодня отдых"
+                    if not annual(b):
+                        body += "Сегодня отдых"
                 elif self.d.get("sick"):
                     body += "Отменено по болезни" + self.link(
                         "Вернуть занятие", lambda: self.d.update(sick=False)
@@ -739,40 +766,112 @@ class App(Game):
                 elif self.completed:
                     body += "✓ Тренировка выполнена"
                 else:
-                    body += meter(self.d.get("done", 0), len(self.session), "подходов")
+                    body += meter(self.d.get("done", 0), len(self.session), "этапов")
                     body += self.button(
-                        "Продолжить тренировку"
-                        if self.d.get("done") or self.d.get("end")
+                        "Продолжить тренировку" if self.d.get("done") or self.d.get("end")
                         else "Начать тренировку",
                         lambda _: self.push("session_screen"),
                     )
+                    if annual(b) and not (self.d.get("done") or self.d.get("end")):
+                        lite = bool(self.d.get("gentle"))
+                        body += self.link("Вернуть план дня" if lite else "Лёгкий день",
+                                          lambda: self.d.update(gentle=not lite))
+                    if annual(b):
+                        body += self.link("Упражнения на сегодня", lambda: self.push("day_sheet", row, self.day))
+                    else:
+                        body += fold("Упражнения на сегодня", self.plan_items(row))
                     body += fold(
                         "Отменить по болезни",
-                        self.link(
-                            "Подтвердить отмену",
-                            lambda: self.d.update(sick=True, end=0, rest=False),
-                        ),
+                        self.link("Подтвердить отмену",
+                                  lambda: self.d.update(sick=True, end=0, rest=False)),
                     )
                 html += card(body)
-            html += self.link("Расписание и прогресс", lambda: self.push("report", b))
-        if not b or self.offset >= 56:
-            if b:
-                html += self.link(
-                    "Повторить программу", lambda: self.preview("plan", json.dumps(b))
-                )
+            html += self.link("Расписание и прогресс", lambda: self.plan_report(b))
+            if annual(b) and active:
+                html += self.journal(b)
+                html += self.link("Как менять нагрузку", lambda: self.push("training_guide"))
+        if not active and not scheduled:
+            if b and not annual(b):
+                html += self.link("Повторить программу", lambda: self.preview("plan", json.dumps(b)))
             html += card(
-                "<h2>План на 8 недель</h2><p>3 силовых дня, 2 дня ходьбы и 2 дня отдыха в неделю.</p>"
-                + self.button(
-                    "Сила и выносливость",
-                    lambda _: self.preview("plan", self.asset("demo.lrtraining")),
-                )
+                "<h2>Отдельный блок на 8 недель</h2><p>Классический вариант с ходьбой.</p>"
+                + self.button("Сила и выносливость",
+                              lambda _: self.preview("plan", self.asset("demo.lrtraining")))
                 + self.link("Загрузить .lrtraining", lambda: self.native("plan"))
             )
+        html += self.link("Атлас упражнений", lambda: self.push("atlas"))
         for old in reversed(self.data["archives"]):
-            html += self.link(
-                old["start"] + " · " + old["title"],
-                lambda old=old: self.push("report", old),
-            )
+            html += self.link(old["start"]+" · "+old["title"], lambda old=old: self.plan_report(old))
+        return html
+
+    def journal(self, b):
+        def log(v):
+            value = v["note"].strip()
+            self.d["training_note"] = label(value, 240) if value else ""
+            self.response["toast"] = "Дневник сохранён"
+
+        previous = ""
+        for i in range(self.offset-7, -1, -7):
+            day = self.day_at(b,i)
+            text = self.data["days"].get(day, {}).get("training_note")
+            if text:
+                previous = f"<p>{day} · {h(text)}</p>"
+                break
+        return card("<h2>Дневник нагрузки</h2>"+previous
+                    + self.form(field("note","Вес, повторы, усилие из 10, самочувствие",
+                                      self.d.get("training_note",""),"text"),
+                                "Сохранить запись",log))
+
+    def plan_report(self, b):
+        self.push("calendar" if annual(b) else "report", b)
+
+    def training_guide(self):
+        return "<h1>Нагрузка дома</h1>"+"".join(card(f"<h2>{t}</h2><p>{v}</p>") for t,v in GUIDE)
+
+    def year_preview(self):
+        def begin(start):
+            self.schedule_year(start)
+            self.tab("sport")
+
+        occupied = self.d.get("done") or self.d.get("end") or self.d.get("workout")
+        first = self.day_at(year(self.day), int(bool(occupied)))
+        target = max(first, "2027-01-01")
+        html = "<h1>Год дома</h1>"
+        body = ("<p>Собственный вес, рюкзак, бутылки с водой, стена и устойчивый стул. Турник по желанию.</p>"
+                "<p>Разминка перед каждым занятием. Растяжка после него до мягкого натяжения. При боли остановись.</p>")
+        b = self.data["block"]
+        if b and self.offset < length(b):
+            body += "<p>Со старта годовой программы прежний блок уйдёт в архив. Записи сохранятся.</p>"
+        if occupied:
+            body += "<p>Сегодня уже есть тренировка. Ближайший старт завтра.</p>"
+        body += self.link("Как менять нагрузку", lambda: self.push("training_guide"))
+        body += self.link("Посмотреть год", lambda: self.push("calendar", year(target), True))
+        if first < target:
+            body += self.button("Старт 1 января 2027", lambda _: begin(target))
+        body += self.button("Начать завтра" if occupied else "Начать сегодня", lambda _: begin(first))
+        html += card(body)
+        for i, t in enumerate(WEEK):
+            html += f"<p>День {i+1} · {t}</p>"
+        return html
+
+    def calendar(self, b, preview=False):
+        html = "<h1>Год дома</h1>"
+        html += f"<p>{b['start']} — {self.day_at(b,364)} · 260 занятий</p>"
+        html += "<p>Входная → средняя → тяжёлая → разгрузка.</p><p>В каждом блоке недели 4 и 8 облегчённые. В финале разгрузка на неделе 52. День 365 — отдых и итоги.</p>"
+        for k, (title, desc) in enumerate(PHASES):
+            i = k*56
+            end = 365 if k == 6 else i+56
+            caption = f"Блок {k+1} · 8 недель" if k < 6 else "Финал · 4 недели и итоги"
+            if not preview and self.day_at(b,i) <= self.day <= self.day_at(b,end-1):
+                caption = "Сейчас · "+caption
+            body = f"<small>{caption}</small><h2>{title}</h2><p>{self.day_at(b,i)} — {self.day_at(b,end-1)}</p><p>{desc}</p>"
+            body += self.wave(k)
+            if not preview:
+                count = sum(bool(self.data["days"].get(self.day_at(b,j),{}).get("workout"))
+                            for j in range(i,end))
+                body += meter(count, 20 if k==6 else 40, "занятий")
+            html += card(body+self.link(f"Недели {i//7+1}–{end//7}  ›",
+                                       lambda k=k: self.push("report", b, preview, k)))
         return html
 
     def preview_plan(self):
@@ -792,11 +891,43 @@ class App(Game):
             + self.button("Начать блок", confirm)
         )
 
-    def plan_items(self, row):
-        return "".join(
-            f"<p>{h(x['name'])}<br>{x['sets']} × {self.goal(x)} · отдых {x['rest']} с</p>"
-            for x in row["items"]
-        )
+    def exercise(self, key):
+        _, muscles, cue, option = MOVES[key]
+        return (f"<h1>{h(key)}</h1>" + card(movement(key) + muscle_map(key)
+                + f"<h3>{h(muscles)}</h3><p>{h(cue)}</p><strong>Как адаптировать</strong><p>{h(option)}</p>")
+                + self.button("К плану", lambda _: self.back()))
+
+    def atlas(self):
+        return ("<h1>Атлас упражнений</h1><p>Зелёным выделены основные мышцы. Схемы условные.</p>"
+                + "".join(self.link(k, lambda k=k: self.push("exercise", k)) for k in MOVES))
+
+    def plan_items(self, row, detailed=False):
+        html = ""
+        for x in row["items"]:
+            if not detailed:
+                html += f"<p>{h(x['name'])}<br>{x['sets']} × {self.goal(x)} · отдых {x['rest']} с</p>"
+                continue
+            key = key_for(x["name"])
+            dose = f"{x['sets']} × {self.goal(x)}"
+            if x["rest"]:
+                dose += f" · отдых {x['rest']} с"
+            if "чередуй" in x["name"]:
+                dose += f" · по {x['sets']//2} на сторону"
+            html += (f"<h3>{h(x['name'])}</h3><strong>{dose}</strong><p>{h(MOVES[key][1])}</p>"
+                     + self.link("Техника и мышцы  ›", lambda key=key: self.push("exercise",key)))
+        return html
+
+    def day_sheet(self, row, day):
+        return f"<h1>{h(row['title'])}</h1><p>{day} · {h(row['note'])}</p>" + card(self.plan_items(row,True))
+
+    def wave(self, phase):
+        bars = ""
+        for w in range(phase*8, min(52, (phase+1)*8)):
+            name, rating, _ = intensity(w)
+            color = {5:"#4c9395",6:"#26865a",7:"#b58030",8:"#bf552a"}[rating]
+            bars += (f'<div style="flex:1;text-align:center"><div style="background:{color};'
+                     f'height:{(rating-3)*10}px;border-radius:5px"></div><small>{w+1}</small></div>')
+        return '<div style="display:flex;align-items:flex-end;gap:5px" aria-label="Нагрузка по неделям">'+bars+"</div>"
 
     def goal(self, item):
         if "reps" in item:
@@ -804,18 +935,27 @@ class App(Game):
         n = item["seconds"]
         return f"{n // 60} мин." if not n % 60 else f"{n} сек."
 
-    def report(self, b, preview=False):
+    def report(self, b, preview=False, phase=0):
         html = ""
         counts = dict.fromkeys(
             ["Выполнено", "Частично", "Пропущено", "По болезни", "Отдых"], 0
         )
-        for i, row in enumerate(b["days"]):
-            if not i % 7:
-                html += (
-                    f"<h2>Неделя {1 + i // 7}{' · Разгрузка' if i == 49 else ''}</h2>"
-                )
+        first = phase * 56
+        last = min(length(b), first+56) if phase < 6 else length(b)
+        for i in range(first, last):
+            if i == 364:
+                html += "<h2>День 365</h2>"
+            elif not i % 7:
+                if annual(b):
+                    level, effort, spare = intensity(i//7)
+                    html += card(f"<h2>Неделя {1+i//7} · {level}</h2>"
+                                 f"<strong>Силовая · до {effort}/10 · запас {spare}</strong>"
+                                 f"<p>{description(i//7)}</p>")
+                else:
+                    html += f"<h2>Неделя {1+i//7}{' · Разгрузка' if i == 49 else ''}</h2>"
             day = self.day_at(b, i)
             d = {} if preview else self.data["days"].get(day, {})
+            row = row_at(b, i, d)
             n = d.get("done", 0)
             total = len(steps(row))
             status = ""
@@ -829,9 +969,17 @@ class App(Game):
                 status = "Частично" if n else "Пропущено"
             if status:
                 counts[status] += 1
-            html += fold(
-                f"{day} · {row['title']} · {status} {n}/{total}", self.plan_items(row)
-            )
+            info = f"<p>{h(row.get('note',''))}</p>" if annual(b) else ""
+            if annual(b) and row.get("minutes"):
+                info = f"<strong>Около {row['minutes']} мин</strong>" + info
+            if d.get("training_note"):
+                info += f"<p>Дневник · {h(d['training_note'])}</p>"
+            mark = f" {n}/{total}" if total and not preview else ""
+            if annual(b):
+                info += self.link("Открыть упражнения", lambda r=row, day=day: self.push("day_sheet", r, day)) if total else ""
+            else:
+                info += self.plan_items(row)
+            html += fold(f"{day} · {row['title']} · {status}{mark}", info)
         full = counts["Выполнено"]
         if not preview:
             html = (
@@ -841,11 +989,12 @@ class App(Game):
                 )
                 + html
             )
-        return "<h1>" + h(b["title"]) + "</h1>" + html
+        title = PHASES[phase][0] if annual(b) else b["title"]
+        return "<h1>" + h(title) + "</h1>" + html
 
     def session_screen(self):
         i = self.d.get("done", 0)
-        row = self.data["block"]["days"][self.offset]
+        row = row_at(self.data["block"], self.offset, self.d)
         item = self.session[i]
         end = self.d.get("end", 0)
         rest = self.d.get("rest")
@@ -857,9 +1006,13 @@ class App(Game):
             if self.completed:
                 self.back()
 
-        html = meter(i, len(self.session), "подходов")
+        html = meter(i, len(self.session), "этапов")
         title, _, detail = item["name"].partition("·")
+        if annual(self.data["block"]):
+            html += f"<p>{h(row['note'])}</p>"
         html += f'<section class="hero"><h2>{"Отдых" if rest else h(title)}</h2><p>{h("Далее · " + item["name"] if rest else detail)}</p>Подход {item["ordinal"]} из {item["sets"]} · {self.goal(item)}<br>'
+        if item.get("chain") and annual(self.data["block"]):
+            html += "<p>Темп сменится автоматически по сигналу.</p>"
         if end > 0:
             html += f"<time></time><script>timer({end},{self.register(lambda _: step('expired'))})</script></section>"
             html += self.button(
@@ -874,6 +1027,10 @@ class App(Game):
             html += "</section>" + self.button(
                 "Подход выполнен", lambda _: step("done")
             )
+        if annual(self.data["block"]):
+            key = key_for(item["name"])
+            _, muscles, cue, option = MOVES[key]
+            html += fold("Техника и мышцы", movement(key)+muscle_map(key)+f"<h3>{muscles}</h3><p>{cue}</p><p>{option}</p>")
         return (
             html
             + self.link("Выйти и продолжить позже", self.back)

@@ -106,7 +106,7 @@ def training(data):
             size += item["sets"]
         check(size <= 150)
     check(any(day["items"] for day in plan["days"]))
-    return plan
+    return dict(title=plan["title"], version=1, days=plan["days"])
 
 
 def steps(row):
