@@ -1,0 +1,179 @@
+package dev.liferpg.pilot
+
+import android.content.Context
+import android.database.sqlite.SQLiteDatabase
+import android.content.ContentValues
+import org.json.JSONArray
+import org.json.JSONObject
+import java.time.*
+import kotlin.math.*
+
+typealias Obj = JSONObject
+typealias Arr = JSONArray
+val MSK: ZoneId = ZoneId.of("Europe/Moscow")
+fun today() = LocalDate.now(MSK).toString()
+fun Obj.keysList() = keys().asSequence().toList()
+fun Obj.obj(k:String) = getJSONObject(k)
+fun Obj.arr(k:String) = getJSONArray(k)
+fun Obj.s(k:String) = optString(k,"")
+fun Obj.n(k:String) = optInt(k,0)
+fun Obj.b(k:String) = optBoolean(k,false)
+fun Arr.ids() = (0 until length()).map { getString(it) }
+fun Arr.rows() = (0 until length()).map { getJSONObject(it) }
+fun Context.raw(name:String) = assets.open(name).bufferedReader().use { it.readText() }
+fun duration(n:Int) = if(n<60) "$n мин" else "${n/60} ч ${n%60} мин"
+const val CHESS = "life.skills.chess"
+const val BOOK = "life.crafts.bookcraft"
+
+class Store(val ctx:Context){
+    // Retain the Python edition's SQLite file, keys and unknown fields.
+    private val db = SQLiteDatabase.openOrCreateDatabase(ctx.filesDir.resolve("python.db"), null)
+    val packs = linkedMapOf<String,Obj>()
+    lateinit var profile:Obj
+    lateinit var day:Obj
+    var date = today()
+    val home by lazy { Obj(ctx.raw("home.json")) }
+    val atlas by lazy { Obj(ctx.raw("atlas.json")) }
+    val plan get() = profile.optJSONObject("block")
+    val pins get() = profile.arr("pins").ids()
+    val read get() = day.obj("books").let { books -> books.keysList().sumOf { books.n(it) } }
+    val goals get() = day.arr("goals")
+    val base get() = profile.optInt("screen_base",180)
+    init {
+        db.execSQL("CREATE TABLE IF NOT EXISTS game (slot TEXT PRIMARY KEY, data TEXT NOT NULL)")
+        db.rawQuery("SELECT slot,data FROM game",null).use { cursor ->
+            while(cursor.moveToNext()){
+                val key = cursor.getString(0)
+                val data = Obj(cursor.getString(1))
+                if(key=="profile") profile=data else packs[key]=data
+            }
+        }
+        if(!::profile.isInitialized) profile=Obj("""{"name":"","theme":1,"days":{},"pins":[],"courses":{},"archives":[],"food":[3000,170,92,373],"connected":false}""")
+        rollover()
+    }
+    fun close()=db.close()
+    fun state(k:String) = profile.obj("courses").obj(k)
+    fun next(k:String):Obj? {
+        val s=state(k)
+        val qs=packs.getValue(k).obj("quests")
+        return qs.keysList().asSequence().map { qs.obj(it) }.firstOrNull {
+            !s.b("done:"+it.s("id")) && it.arr("after").ids().all { id->s.b("done:"+id) }
+        }
+    }
+    fun daily()=pins.filter { it in packs && state(it).b("active") && next(it)!=null }
+    fun rollover(){
+        date=today()
+        val days=profile.obj("days")
+        if(!days.has(date)){
+            val prev=days.keysList().filter{it<date}.maxOrNull()
+            val goals=prev?.let { days.obj(it).arr("goals") } ?: Arr("[30,15000]")
+            days.put(date,Obj("""{"books":{},"meals":[],"steps":0,"source":"","complete":false}""").put("goals",goals))
+        }
+        day=days.obj(date)
+        val start=profile.s("year_start")
+        if(start.isNotEmpty() && start<=date) activate(year(start))
+        val p=plan
+        if(p!=null && p.built && offset(p) in 7..364 && !day.has("gentle")){
+            day.put("gentle",day.n("done")==0 && day.optLong("end")==0L &&
+                (1L..7L).none { days.optJSONObject(LocalDate.parse(date).minusDays(it).toString())?.b("workout")==true })
+        }
+        save()
+    }
+    fun rewards()=buildList {
+        if(read>=goals.getInt(0)) add("Чтение")
+        if(day.n("steps")>=goals.getInt(1)) add("Шаги")
+        if(day.b("workout")) add("Тренировка")
+        day.optJSONObject("screen_skills")?.let { o->o.keysList().forEach { add(o.s(it)) } }
+    }
+    private fun write(slot:String,value:Obj){
+        val row=ContentValues().apply{put("slot",slot); put("data",value.toString())}
+        check(db.replaceOrThrow("game",null,row)!=-1L)
+    }
+    fun save(){
+        val skills=day.optJSONObject("screen_skills")?:Obj()
+        for(k in pins) if(k in packs && state(k).b("active") && state(k).n("day:$date")>=60)
+            skills.put(k,packs.getValue(k).s("title"))
+        day.put("screen_skills",skills)
+        day.put("complete",read>=goals.getInt(0) && day.n("steps")>=goals.getInt(1) &&
+            (day.b("sick") || day.b("workout") || session().isEmpty()) && daily().all{state(it).n("day:$date")>=60})
+        write("profile",profile)
+        ctx.getSharedPreferences("focus",0).edit().putInt("base",base).putString("day",date)
+            .putInt("bonus",60*rewards().size).apply()
+    }
+    fun install(p:Obj){
+        val k=p.getString("id")
+        require(k!="profile")
+        packs[k]?.let { old ->
+            fun version(v:Obj)=v.getString("version").split('.').joinToString(""){it.padStart(8,'0')}
+            require(version(p)>version(old)){"Эта или более новая версия уже установлена"}
+        }
+        db.beginTransaction()
+        try {
+            write(k,p)
+            if(!profile.obj("courses").has(k)) profile.obj("courses").put(k,Obj().put("active",false))
+            write("profile",profile)
+            db.setTransactionSuccessful()
+        } finally {db.endTransaction()}
+        packs[k]=p
+    }
+
+    fun offset(p:Obj)= (LocalDate.parse(date).toEpochDay()-LocalDate.parse(p.s("start")).toEpochDay()).toInt()
+    fun at(p:Obj,i:Int)=LocalDate.parse(p.s("start")).plusDays(i.toLong()).toString()
+    fun year(start:String)=Obj().put("annual",1).put("title","Дома · год тренировок").put("start",start)
+    fun activate(p:Obj){
+        val start=p.s("start")
+        if(start==date) require(!day.b("workout") && day.n("done")==0 && day.optLong("end")==0L)
+        plan?.let { if(it.s("start")<start) profile.arr("archives").put(it.put("until",start)) }
+        profile.put("block",p).remove("year_start")
+        if(start==date) day.remove("sick")
+    }
+    fun row(p:Obj,i:Int,preview:Boolean=false):Obj {
+        if(!p.built)return p.arr("days").getJSONObject(i)
+        val lite=!preview && profile.obj("days").optJSONObject(at(p,i))?.b("gentle")==true
+        val id=home.arr("days").getJSONArray(i).getInt(if(lite)1 else 0)
+        return home.arr("rows").getJSONObject(id)
+    }
+    fun items(p:Obj,row:Obj):List<Obj>{
+        val list=row.arr("items")
+        return if(p.built)(0 until list.length()).map{home.arr("items").getJSONObject(list.getInt(it))} else list.rows()
+    }
+    fun session():List<Obj>{
+        val p=plan?:return emptyList()
+        val i=offset(p)
+        if(i !in 0 until p.size)return emptyList()
+        return items(p,row(p,i)).flatMap{item->List(item.n("sets")){item}}
+    }
+    fun advance(index:Int){
+        val all=session()
+        require(index==day.n("done") && !day.b("sick"))
+        val item=all[index]
+        require(day.optLong("end")==if(item.has("seconds")) -1L else 0L)
+        val rest=if(index==all.lastIndex)0 else item.n("rest")
+        day.put("done",index+1).put("rest",rest>0).put("end",if(rest>0) System.currentTimeMillis()+rest*1000L else 0L)
+        if(index==all.lastIndex){
+            day.put("workout",true).put("strength",all.any{it.has("reps")})
+            if(day.s("source").isEmpty() && !profile.b("connected")){
+                val estimate=all.sumOf { it.n("seconds")*cadence(it.s("name")) }
+                day.put("steps",(estimate+30)/60).put("source","estimate")
+            }
+        }
+    }
+}
+val Obj.built get()=n("annual")==1 && !has("days")
+val Obj.size:Int get(){
+    val total=if(built)365 else arr("days").length()
+    return if(has("until"))min(total,(LocalDate.parse(s("until")).toEpochDay()-LocalDate.parse(s("start")).toEpochDay()).toInt()) else total
+}
+fun cadence(text:String):Int{
+    val n=text.lowercase().replace('ё','е').replace(Regex("без (спринта|бега|ходьбы)"),"")
+    return when{
+        "спринт" in n || "sprint" in n->180
+        Regex("(?<![а-яa-z])(бег|беж|пробеж|джогг|run|jog)").containsMatchIn(n)->160
+        Regex("ходьб|марш на месте|шагаем|walk|шаг на месте").containsMatchIn(n)->when{
+            "быстр" in n || "бодр" in n->120
+            "спокойн" in n || "замедл" in n->80
+            else->100
+        }
+        else->0
+    }
+}

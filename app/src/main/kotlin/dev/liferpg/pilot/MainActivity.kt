@@ -1,0 +1,190 @@
+package dev.liferpg.pilot
+
+import android.app.*
+import android.content.*
+import android.graphics.*
+import android.graphics.drawable.GradientDrawable
+import android.os.*
+import android.text.InputType
+import android.view.*
+import android.widget.*
+import java.time.*
+
+typealias Page = MainActivity.()->Unit
+class MainActivity: Activity(){
+    lateinit var store:Store
+    val p get()=store.profile
+    val day get()=store.day
+    val handler=Handler(Looper.getMainLooper())
+    private val stack=mutableListOf<Page>()
+    private var tab=0
+    private lateinit var parent:LinearLayout
+    private lateinit var scroll:ScrollView
+    private var color= listOf<Int>()
+    val accent get()=color[4]
+    val ink get()=color[1]
+    var counter:TextView?=null
+    var tick:(()->Unit)?=null
+    var healthText=""
+    var healthSteps:TextView?=null
+    var usage:TextView?=null
+    var minutes=-2
+    var readId=0
+    var request:((ByteArray)->Unit)?=null
+    val themes=listOf("Песок","Хвойный лес","Полночь","Аметист","Фарфор","Классика")
+    private val palettes=listOf("FFFCF6 302821 F6F1E8 6B5C4E 984718","172927 ECFFF8 0D1918 ADCBC2 65E4B4",
+        "171E30 F1F4FF 0D111F B2BBD3 8CB8FF","251937 FFF6FF 170F24 CEBDD9 CB9DFF",
+        "FFFFFF 162339 F0F4FA 52617A 214FBD","FFFFFF 173D35 F3F4ED 52675F 17624E")
+    private val tabs=listOf("Задания","Спорт","Навыки","Питание","Профиль")
+    private val pages=listOf<Page>({todayPage()},{sport()},{skills()},{food()},{profile()})
+    private var revision=0
+    fun dp(x:Int)=(x*resources.displayMetrics.density+0.5).toInt()
+    fun bg(c:Int,r:Int=16)=GradientDrawable().apply{setColor(c);cornerRadius=dp(r).toFloat()}
+    fun msg(t:String){Toast.makeText(this,t,Toast.LENGTH_SHORT).show()}
+    fun runAction(f:()->Unit){
+        if(today()!=store.date){newDay();return}
+        try{f()}catch(e:Exception){msg(if(e is IllegalArgumentException && e.message?.contains(Regex("[а-я]"))==true)e.message!! else "Проверь данные и доступ к файлу")}
+    }
+    fun text(t:String,size:Int=16,c:Int=ink,bold:Boolean=false):TextView {
+        val v=TextView(this).apply{
+            text=t;textSize=size.toFloat();setTextColor(c)
+            if(bold)setTypeface(Typeface.DEFAULT,Typeface.BOLD)
+            setPadding(0,dp(5),0,dp(5));setLineSpacing(dp(2).toFloat(),1f)
+        }
+        parent.addView(v,-1,-2);return v
+    }
+    fun title(t:String)=text(t,26,ink,true)
+    fun head(t:String)=text(t,19,ink,true)
+    fun hint(t:String)=text(t,14,color[3])
+    fun button(t:String,primary:Boolean=false,action:()->Unit){
+        val token=revision
+        val v=text(t,16,if(primary) if(p.n("theme") in 1..3)Color.rgb(16,26,31) else Color.WHITE else accent,true)
+        v.gravity=if(primary)Gravity.CENTER else Gravity.CENTER_VERTICAL
+        v.minHeight=dp(48);v.setPadding(dp(8),dp(10),dp(8),dp(10))
+        if(primary)v.background=bg(accent,12)
+        v.isFocusable=true
+        v.setOnClickListener{if(token==revision)runAction(action)}
+        (v.layoutParams as LinearLayout.LayoutParams).setMargins(0,dp(3),0,dp(3))
+    }
+    fun input(label:String,value:String="",num:Boolean=true):EditText{
+        hint(label)
+        val v=EditText(this).apply{
+            inputType=if(num)InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_FLAG_DECIMAL else InputType.TYPE_CLASS_TEXT
+            setText(value);setTextColor(ink);minHeight=dp(48);textSize=16f
+            background=bg(color[2],10);setPadding(dp(12),dp(6),dp(12),dp(6))
+            contentDescription=label
+        }
+        parent.addView(v,-1,-2);return v
+    }
+    fun box(block:()->Unit){
+        val old=parent
+        val v=LinearLayout(this).apply{orientation=LinearLayout.VERTICAL;background=bg(color[0],20)
+            val pad=dp(15);setPadding(pad,pad,pad,pad)}
+        old.addView(v,LinearLayout.LayoutParams(-1,-2).apply{setMargins(0,dp(6),0,dp(6))})
+        parent=v
+        try{block()}finally{parent=old}
+    }
+    fun meter(n:Int,max:Int,label:String){
+        text("$n / $max $label",15,accent,true)
+        parent.addView(ProgressBar(this,null,android.R.attr.progressBarStyleHorizontal).apply{
+            this.max=max.coerceAtLeast(1);progress=n;progressTintList=android.content.res.ColorStateList.valueOf(accent)
+        },-1,dp(10))
+    }
+    fun picture(asset:String){
+        val v=ImageView(this)
+        assets.open(asset).use{v.setImageBitmap(BitmapFactory.decodeStream(it))}
+        v.adjustViewBounds=true;v.maxHeight=dp(230);parent.addView(v,-1,-2)
+    }
+    fun image(id:Int){
+        val v=ImageView(this);v.setImageResource(id);v.setBackgroundColor(Color.rgb(16,36,44))
+        parent.addView(v,-1,dp(275))
+    }
+    fun attach(v:View,height:Int){parent.addView(v,-1,height)}
+    fun go(page:Page){stack.add(page);render()}
+    fun root(i:Int){tab=i;stack.clear();render()}
+    fun back(){if(stack.isNotEmpty()){stack.removeAt(stack.lastIndex);render()}else if(tab!=0)root(0) else finish()}
+    override fun onBackPressed(){back()}
+    fun changed(){store.save();render(true)}
+    fun render(keep:Boolean=false){
+        val y=if(keep && ::scroll.isInitialized)scroll.scrollY else 0
+        revision++;healthSteps=null;usage=null;counter=null;tick=null
+        window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        color=palettes[p.n("theme").coerceIn(0,5)].split(" ").map{Color.parseColor("#$it")}
+        val wrap=LinearLayout(this).apply{orientation=LinearLayout.VERTICAL;setBackgroundColor(color[2])}
+        parent=LinearLayout(this).apply{orientation=LinearLayout.VERTICAL;setPadding(dp(16),dp(16),dp(16),dp(28))}
+        scroll=ScrollView(this).apply{addView(this@MainActivity.parent,-1,-2)}
+        wrap.addView(scroll,LinearLayout.LayoutParams(-1,0,1f))
+        window.statusBarColor=color[2];window.navigationBarColor=color[0]
+        window.decorView.systemUiVisibility=if(p.n("theme") in 1..3)0 else View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR or View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR
+        text("L I F E   R P G     /     "+store.date+"   МСК",12,accent,true)
+        if(p.s("name").isBlank()){
+            title("Начало пути")
+            box{
+                val name=input("Как тебя называть?",num=false)
+                hint("Прогресс хранится на этом устройстве.")
+                button("Открыть задания на сегодня",true){p.put("name",name.label(32));changed()}
+            }
+        }else{
+            if(stack.isNotEmpty()) button("‹ Назад"){back()}
+            (stack.lastOrNull()?:pages[tab]).invoke(this)
+            val nav=LinearLayout(this).apply{setBackgroundColor(color[0])}
+            tabs.forEachIndexed{i,t->
+                val v=TextView(this).apply{
+                    text=t;gravity=Gravity.CENTER;textSize=if(resources.configuration.screenWidthDp<360)11f else 12f
+                    setTextColor(if(i==tab)accent else color[3])
+                    val icon=getDrawable(resources.getIdentifier("glyph"+listOf(0,1,11,2,4)[i],"drawable",packageName))!!.mutate()
+                    icon.setBounds(0,0,dp(23),dp(23));icon.setTint(currentTextColor)
+                    setCompoundDrawables(null,icon,null,null);compoundDrawablePadding=dp(3)
+                    setOnClickListener{runAction{root(i)}}
+                }
+                nav.addView(v,LinearLayout.LayoutParams(0,dp(66),1f))
+            }
+            wrap.addView(nav,-1,-2)
+        }
+        setContentView(wrap)
+        if(y>0)scroll.post{scroll.scrollTo(0,y)}
+    }
+    private fun newDay(){store.rollover();root(0);refreshUsage()}
+    private val pulse=object:Runnable{
+        override fun run(){
+            if(today()!=store.date)newDay() else tick?.invoke()
+            handler.postDelayed(this,350)
+        }
+    }
+    val refresh=Runnable{refreshUsage()}
+    override fun onCreate(state:Bundle?){
+        super.onCreate(state)
+        store=Store(this)
+        render()
+    }
+    override fun onResume(){
+        super.onResume()
+        handler.post(pulse);refreshUsage()
+        if(p.b("connected"))syncHealth()
+    }
+    override fun onPause(){handler.removeCallbacks(pulse);handler.removeCallbacks(refresh);super.onPause()}
+    override fun onDestroy(){readId++;handler.removeCallbacksAndMessages(null);store.close();super.onDestroy()}
+    fun pick(callback:(ByteArray)->Unit){
+        request=callback
+        startActivityForResult(Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*"),44)
+    }
+    override fun onActivityResult(code:Int,result:Int,intent:Intent?){
+        super.onActivityResult(code,result,intent)
+        val callback=request?:return
+        request=null
+        if(result==RESULT_OK && code==44)runAction{
+            val uri=requireNotNull(intent?.data)
+            require(uri.scheme=="content")
+            callback(contentResolver.openInputStream(uri)!!.use{it.bounded(524288)})
+        }
+    }
+    override fun onRequestPermissionsResult(code:Int,permissions:Array<out String>,results:IntArray){
+        super.onRequestPermissionsResult(code,permissions,results)
+        if(code==49){
+            p.put("connected",results.any{it==0});changed();syncHealth()
+        }
+        refreshUsage()
+    }
+}
+fun EditText.label(limit:Int=90)=text.toString().trim().also{require(it.length in 1..limit){"Введи от 1 до $limit символов"}}
+fun EditText.num(max:Int=999999,min:Int=0)=text.toString().toIntOrNull()?.takeIf{it in min..max}?:throw IllegalArgumentException("Введи число от $min до $max")
