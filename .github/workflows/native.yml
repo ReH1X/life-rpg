@@ -61,20 +61,20 @@ jobs:
             exit 1
           }
           tap() { find_ui "$1"; adb shell input tap "$X" "$Y"; }
-          adb install releases/LifeRPG-0.4.8.apk
+          adb install releases/LifeRPG-0.4.9.apk
           adb shell am start -W -n "$component"
           tap android.widget.EditText
           adb shell input text KotlinTester
           tap 'Открыть задания на сегодня'
           find_ui 'Экранное время'
           adb shell am force-stop "$pkg"
-          adb install -r releases/LifeRPG-0.4.9.apk
+          adb install -r releases/LifeRPG-0.4.10.apk
           adb shell am start -W -n "$component"
           find_ui 'Экранное время'
           tap 'Профиль'
           find_ui KotlinTester
           tap 'Справка'
-          find_ui 'LIFE RPG Native · 0.4.9'
+          find_ui 'LIFE RPG Native · 0.4.10'
           tap 'Назад'
           find_ui 'Диаграмма характеристик'
           tap 'Приблизить'
@@ -251,6 +251,21 @@ jobs:
           tap 'Рисование'
           find_ui 'Сегодня'
           find_ui 'Рисование'
+          hold() { find_ui "$1"; adb shell input swipe "$X" "$Y" "$X" "$Y" 950; }
+          hold 'Шахматы'
+          tap 'Отмена'
+          find_ui '15 / 60 мин'
+          hold 'Шахматы'
+          tap 'text="Убрать"'
+          find_ui 'Добавить навык'
+          if grep -Fq 'Шахматы' /tmp/view; then exit 1; fi
+          adb shell am force-stop "$pkg"
+          adb shell am start -W -n "$component"
+          find_ui 'Рисование'
+          if grep -Fq 'Шахматы' /tmp/view; then exit 1; fi
+          tap 'Добавить навык'
+          tap 'Шахматы'
+          find_ui '15 / 60 мин'
           echo 'Daily selection and replacement verified'
           tap 'Питание'
           find_ui 'Омлет с сыром и тостами'

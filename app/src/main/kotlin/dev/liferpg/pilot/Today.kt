@@ -120,10 +120,14 @@ fun MainActivity.todayPage(){
     footer.place(limit,left=6)
     hero.place(footer,-1,top=8)
 
-    fun task(name:String,key:String,goal:Int,count:Int,action:()->Unit):(Int)->Unit{
-        val skill=key=="gem"
+    fun task(name:String,key:String,goal:Int,count:Int,skillId:String?=null,action:()->Unit):(Int)->Unit{
+        val skill=skillId!=null
         val tint=if(skill)gold else accent
         val tile=card(action=action)
+        if(skillId!=null)tile.setOnLongClickListener{
+            runAction{confirmUnpin(skillId,name)}
+            true
+        }
         val symbol=if(skill)craft(name,tint) else icon(key,tint,10)
         symbol.background=bg(mix(surface,tint,.115f),if(skill)12 else 24)
         tile.place(symbol,dp(44),dp(44))
@@ -152,7 +156,7 @@ fun MainActivity.todayPage(){
     task("Чтение","book",store.goals.getInt(0),store.read){go{readingPage()}}
     val chosen=store.pins
     for(k in chosen){
-        task(store.packs.getValue(k).s("title"),"gem",60,store.state(k).n("day:"+store.date)){openCourse(k)}
+        task(store.packs.getValue(k).s("title"),"gem",60,store.state(k).n("day:"+store.date),k){openCourse(k)}
     }
     if(chosen.size<SKILLS_PER_DAY){
         val add=card(add=true){go{chooseSkill()}}
@@ -187,4 +191,33 @@ fun MainActivity.todayPage(){
         spent.show(used?:0,total)
     }
     updateDashboard?.invoke()
+}
+
+private fun MainActivity.confirmUnpin(id:String,name:String){
+    val date=store.date
+    val dialog=android.app.Dialog(this)
+    dialog.requestWindowFeature(android.view.Window.FEATURE_NO_TITLE)
+    val content=LinearLayout(this).apply{
+        orientation=LinearLayout.VERTICAL
+        background=bg(surface,20)
+        setPadding(dp(18),dp(16),dp(18),dp(16))
+    }
+    inside(content){
+        head("Убрать «$name» с главной?")
+        hint("Навык останется в «Навыках». Прогресс и полученные бонусы сохранятся.")
+        space(10)
+        actions("Отмена" to {dialog.dismiss()},"Убрать" to {
+            dialog.dismiss()
+            if(store.date==date && id in store.pins){
+                store.removeSelection(id)
+                changed()
+            }
+        })
+    }
+    dialog.setContentView(content)
+    dialog.window?.apply{
+        setBackgroundDrawable(android.graphics.drawable.ColorDrawable(Color.TRANSPARENT))
+        setLayout(minOf(dp(420),resources.displayMetrics.widthPixels-dp(32)),-2)
+    }
+    dialog.show()
 }

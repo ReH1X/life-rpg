@@ -180,7 +180,7 @@ private fun MainActivity.courseInfo(pack:Obj,s:Obj?){
             hint("Записано · "+briefTime(qs.actual(s)))
             meter(s.n("day:"+store.date),if(k in store.pins)60 else pack.n("goal"),"мин сегодня")
         }
-        if(s!=null && k in store.pins && !store.started(k))button("Убрать из плана на сегодня"){
+        if(s!=null && k in store.pins)button("Убрать из плана на сегодня"){
             store.removeSelection(k);store.save();root(0)
         }
         if(s!=null && store.next(k)!=null)button(if(s.b("active"))"Приостановить навык" else "Начать курс"){

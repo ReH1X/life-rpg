@@ -83,7 +83,6 @@ class Store(val ctx:Context){
     }
     fun started(k:String)=state(k).n("day:$date")>0 || day.optJSONObject("screen_skills")?.has(k)==true
     fun removeSelection(k:String){
-        require(!started(k)){"Занятие уже записано"}
         day.put("selected",Arr(pins-k))
     }
     fun rollover(){
