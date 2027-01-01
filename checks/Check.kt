@@ -37,6 +37,37 @@ fun main() {
     check(courses.size==14)
     check(courses.sumOf{it.modules().size}==76)
     check(courses.sumOf{it.quests().size}==350)
+    val examples=Obj(asset("explanations.json").decodeToString())
+    var explained=0
+    for(course in courses){
+        val qs=course.quests()
+        val state=Obj()
+        val k=course.s("id")
+        for((nodeId,group) in course.modules()){
+            check(course.obj("nodes").obj(nodeId).s("title").isNotBlank())
+            for(q in group){
+                check(instruction(q).isNotBlank())
+                check(!instruction(q).contains("Записывай только минуты текущего занятия"))
+                check(questExplanation(k,q,examples).isNotBlank()){q.s("title")}
+                check(q.s("doneWhen").isNotBlank())
+                explained++
+            }
+        }
+        check(course.modules().values.sumOf{it.planned()}==qs.planned())
+        repeat(qs.size){
+            val current=qs.firstOrNull{availableQuest(it,state)}?:error("Blocked course $k")
+            val key="done:"+current.s("id")
+            check(current.arr("after").ids().all{state.b("done:$it")})
+            state.put(key,true)
+            check(!availableQuest(current,state))
+        }
+        check(qs.none{availableQuest(it,state)})
+    }
+    check(explained==350)
+    val imported=Obj().put("action","Sample").put("details","More").put("after",Arr().put("first"))
+    check(instruction(imported)=="Sample" && questExplanation("custom",imported,examples)=="More")
+    check(!availableQuest(imported,Obj()) && availableQuest(imported,Obj().put("done:first",true)))
+    println("OK: 350 instructions, explanations, prerequisites, completion, imported details")
     check(chess.quests().planned()==12000 && book.quests().planned()==1800)
     for(q in chess.quests()){
         val positions=q.obj("chess").arr("steps").rows()
