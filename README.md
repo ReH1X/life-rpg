@@ -1,10 +1,10 @@
 # LIFE RPG
 
-## LIFE RPG Native 0.4.3 · Kotlin
+## LIFE RPG Native 0.4.4 · Kotlin
 
-[Скачать APK](https://github.com/ReH1X/life-rpg/releases/download/v0.4.3/LifeRPG-0.4.3.apk) · [Релиз](https://github.com/ReH1X/life-rpg/releases/tag/v0.4.3) · [Код и инструкция в ветке kotlin](https://github.com/ReH1X/life-rpg/tree/kotlin#readme)
+[Скачать APK](https://github.com/ReH1X/life-rpg/releases/download/v0.4.4/LifeRPG-0.4.4.apk) · [Релиз](https://github.com/ReH1X/life-rpg/releases/tag/v0.4.4) · [Код и инструкция в ветке kotlin](https://github.com/ReH1X/life-rpg/tree/kotlin#readme)
 
-Установи APK поверх **LIFE RPG Native 0.4.2** без удаления приложения. Нажми на группу, чтобы увидеть квесты под ней. Теория, разборы и справка открываются по нажатию. [Изменения версии](https://github.com/ReH1X/life-rpg/blob/kotlin/docs/RELEASE-0.4.3.md) · [Проверка обновления](https://github.com/ReH1X/life-rpg/actions/runs/53125544685)
+Установи APK поверх **LIFE RPG Native 0.4.3** без удаления приложения. В «Спорте» и «Профиле» подсказки открываются через «?». В «Питании» КБЖУ и «Рецепт» находятся справа от фотографии. [Скриншоты](https://github.com/ReH1X/life-rpg/tree/kotlin#обновлённые-вкладки) · [Изменения версии](https://github.com/ReH1X/life-rpg/blob/kotlin/docs/RELEASE-0.4.4.md) · [Проверка обновления](https://github.com/ReH1X/life-rpg/actions/runs/53129349706)
 
 First Steps из ветки main и Minsk используют другие пакеты. Прогресс между ними и Native автоматически не переносится. Ниже описана версия из ветки main.
 
