@@ -1,10 +1,10 @@
 # LIFE RPG
 
-## LIFE RPG Native 0.4.1 · Kotlin
+## LIFE RPG Native 0.4.2 · Kotlin
 
-[Скачать APK](https://github.com/ReH1X/life-rpg/releases/download/v0.4.1/LifeRPG-0.4.1.apk) · [Релиз](https://github.com/ReH1X/life-rpg/releases/tag/v0.4.1) · [Код и инструкция в ветке kotlin](https://github.com/ReH1X/life-rpg/tree/kotlin#readme)
+[Скачать APK](https://github.com/ReH1X/life-rpg/releases/download/v0.4.2/LifeRPG-0.4.2.apk) · [Релиз](https://github.com/ReH1X/life-rpg/releases/tag/v0.4.2) · [Код и инструкция в ветке kotlin](https://github.com/ReH1X/life-rpg/tree/kotlin#readme)
 
-Установи APK поверх **LIFE RPG Native 0.4.0** или Focus python.5, сохранив приложение и его данные. В 0.4.1 обновлена настройка экранного времени. Если переключатель Android серый, открой **Задания → Лимит и бонусы → Если переключатель серый**. Там доступны переход в карточку приложения и ручной ввод за день. [Как настроить доступ](https://github.com/ReH1X/life-rpg/blob/kotlin/docs/RELEASE-0.4.1.md) · [Проверка обновления](https://github.com/ReH1X/life-rpg/actions/runs/53117876842)
+Установи APK поверх **LIFE RPG Native 0.4.1**, сохранив приложение и данные. Вверху экрана «Сегодня» теперь виден остаток экранного времени. Ниже идут ходьба, чтение и два места для навыков. [Изменения версии](https://github.com/ReH1X/life-rpg/blob/kotlin/docs/RELEASE-0.4.2.md) · [Проверка обновления](https://github.com/ReH1X/life-rpg/actions/runs/53120848828)
 
 First Steps из ветки main и Minsk используют другие пакеты. Прогресс между ними и Native автоматически не переносится. Ниже описана версия из ветки main.
 
