@@ -47,6 +47,7 @@ class Store(val ctx:Context){
     var date = today()
     val home by lazy { Obj(ctx.raw("home.json")) }
     val atlas by lazy { Obj(ctx.raw("atlas.json")) }
+    val explanations by lazy { Obj(ctx.raw("explanations.json")) }
     val plan get() = profile.optJSONObject("block")
     val pins get() = day.arr("selected").ids()
     val read get() = day.obj("books").let { books -> books.keysList().sumOf { books.n(it) } }

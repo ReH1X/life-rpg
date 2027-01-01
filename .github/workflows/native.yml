@@ -12,12 +12,12 @@ jobs:
       matrix:
         api: [34, 36]
     runs-on: ubuntu-latest
-    timeout-minutes: 12
+    timeout-minutes: 16
     steps:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-      - name: Check Today and screen-time access on API ${{ matrix.api }}
+      - name: Check quests and daily progress on API ${{ matrix.api }}
         run: |
           set -eu
           sudo setfacl -m u:"$USER":rw /dev/kvm
@@ -61,19 +61,19 @@ jobs:
             exit 1
           }
           tap() { find_ui "$1"; adb shell input tap "$X" "$Y"; }
-          adb install releases/LifeRPG-0.4.1.apk
+          adb install releases/LifeRPG-0.4.2.apk
           adb shell am start -W -n "$component"
           tap android.widget.EditText
           adb shell input text KotlinTester
           tap 'Открыть задания на сегодня'
           find_ui 'Экранное время'
           adb shell am force-stop "$pkg"
-          adb install -r releases/LifeRPG-0.4.2.apk
+          adb install -r releases/LifeRPG-0.4.3.apk
           adb shell am start -W -n "$component"
           find_ui 'Экранное время'
           tap 'Профиль'
           find_ui KotlinTester
-          find_ui 'LIFE RPG Native · 0.4.2'
+          find_ui 'LIFE RPG Native · 0.4.3'
           if [[ "${{ matrix.api }}" == 34 ]]; then
             tap 'Темы приложения'
             tap 'Классика'
@@ -138,8 +138,50 @@ jobs:
           find_ui 'Сегодня'
           find_ui '1 / 2'
           tap 'Шахматы'
+          adb shell settings put global animator_duration_scale 1
+          find_ui 'Доска и фигуры'
+          if grep -Eq 'Карта доски|Готово, когда|Убрать из плана' /tmp/view; then exit 1; fi
+          tap 'Доска и фигуры'
+          find_ui 'Карта доски'
+          adb exec-out screencap -p > groups.png
+          tap 'Доска и фигуры'
+          find_ui 'Правила и исключения'
+          if grep -Fq 'Карта доски' /tmp/view; then exit 1; fi
+          tap 'Доска и фигуры'
+          tap 'Один шаг'
+          find_ui 'Сначала выполни'
+          if grep -Fq 'Завершить квест' /tmp/view; then exit 1; fi
+          tap 'Назад'
+          tap 'Карта доски'
+          find_ui 'Переведи пешку'
+          if grep -Eq 'Готово, когда|Минуты занятия|План ·' /tmp/view; then exit 1; fi
+          adb exec-out screencap -p > quest.png
+          tap 'Теория'
+          find_ui 'Начни с координат'
+          tap 'Назад'
+          tap 'Подробнее'
+          find_ui 'Готово, когда'
+          tap 'Назад'
+          tap 'Справка'
+          find_ui 'План раздела'
+          tap 'Назад'
           tap 'Открыть доску'
           find_ui 'Ход белых'
+          tap 'Назад'
+          tap 'Записать время'
+          tap android.widget.EditText
+          adb shell input text 15
+          tap 'Сохранить'
+          tap 'Справка'
+          find_ui 'Записано · 15 мин'
+          tap 'Назад'
+          tap 'Завершить квест'
+          tap 'Сохранить'
+          find_ui 'Карта доски'
+          find_ui 'Выполнено'
+          tap 'Один шаг'
+          find_ui 'Завершить квест'
+          echo 'Quest navigation verified'
           tap 'Задания'
           tap 'Добавить навык'
           tap 'Книжное ремесло'
@@ -147,6 +189,13 @@ jobs:
           find_ui 'Книжное ремесло'
           if grep -Fq 'Добавить навык' /tmp/view; then exit 1; fi
           tap 'Книжное ремесло'
+          tap 'Переплётное дело'
+          tap 'Анатомия книги'
+          tap 'Подробнее'
+          find_ui 'Сделай два вида'
+          tap 'Назад'
+          tap 'Назад'
+          tap 'Справка'
           tap 'Убрать из плана на сегодня'
           tap 'Добавить навык'
           tap 'Рисование'
@@ -172,16 +221,28 @@ jobs:
           for name in 'Экранное время' 'Ходьба' 'Чтение' 'Шахматы' 'Рисование'; do
             grep -F "$name" /tmp/view | head -1 | grep -o 'bounds="[^"]*"'
           done
-          test "$(grep -Fc '0 / 60 мин' /tmp/view)" -eq 2
+          grep -Fq '0 / 60 мин' /tmp/view
+          grep -Fq '15 / 60 мин' /tmp/view
           adb exec-out screencap -p > today.png
           adb shell wm density 360
+          tap 'Рисование'
+          tap 'Линия и форма'
+          tap 'Заполни десять'
+          tap 'Подробнее'
+          find_ui 'Раздели лист'
           tap 'Навыки'
-          find_ui '200 квестов'
+          tap 'Шахматы'
+          find_ui 'Доска и фигуры'
+          tap 'Доска и фигуры'
+          find_ui 'Выполнено'
           echo 'Native upgrade verified'
       - uses: actions/upload-artifact@v4
         with:
-          name: today-${{ matrix.api }}
-          path: today.png
+          name: quests-${{ matrix.api }}
+          path: |
+            groups.png
+            quest.png
+            today.png
           retention-days: 7
       - if: failure()
         run: timeout 10 "$ANDROID_HOME/platform-tools/adb" logcat -b crash -d | tail -100 || true

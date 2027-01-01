@@ -19,7 +19,7 @@ fun briefTime(minutes:Int)=when{
     else -> duration(minutes)
 }
 private fun grouped(value:Int)=value.toString().reversed().chunked(3).joinToString(" ").reversed()
-private fun mix(base:Int,tint:Int,ratio:Float):Int{
+internal fun mix(base:Int,tint:Int,ratio:Float):Int{
     fun blend(a:Int,b:Int)=(a+(b-a)*ratio).toInt()
     return Color.rgb(blend(Color.red(base),Color.red(tint)),blend(Color.green(base),Color.green(tint)),
         blend(Color.blue(base),Color.blue(tint)))
@@ -152,7 +152,7 @@ fun MainActivity.todayPage(){
     task("Чтение","book",store.goals.getInt(0),store.read){go{readingPage()}}
     val chosen=store.pins
     for(k in chosen){
-        task(store.packs.getValue(k).s("title"),"gem",60,store.state(k).n("day:"+store.date)){go{course(k)}}
+        task(store.packs.getValue(k).s("title"),"gem",60,store.state(k).n("day:"+store.date)){openCourse(k)}
     }
     if(chosen.size<SKILLS_PER_DAY){
         val add=card(add=true){go{chooseSkill()}}
