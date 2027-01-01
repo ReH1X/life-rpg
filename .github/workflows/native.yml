@@ -61,20 +61,20 @@ jobs:
             exit 1
           }
           tap() { find_ui "$1"; adb shell input tap "$X" "$Y"; }
-          adb install releases/LifeRPG-0.4.5.apk
+          adb install releases/LifeRPG-0.4.6.apk
           adb shell am start -W -n "$component"
           tap android.widget.EditText
           adb shell input text KotlinTester
           tap 'Открыть задания на сегодня'
           find_ui 'Экранное время'
           adb shell am force-stop "$pkg"
-          adb install -r releases/LifeRPG-0.4.6.apk
+          adb install -r releases/LifeRPG-0.4.7.apk
           adb shell am start -W -n "$component"
           find_ui 'Экранное время'
           tap 'Профиль'
           find_ui KotlinTester
           tap 'Справка'
-          find_ui 'LIFE RPG Native · 0.4.6'
+          find_ui 'LIFE RPG Native · 0.4.7'
           tap 'Назад'
           tap 'Характеристики'
           tap 'Сила'
@@ -149,6 +149,7 @@ jobs:
           tap 'Вернуть план дня'
           tap 'Начать тренировку'
           find_ui "Разминка · 1/16"
+          find_ui "Силуэт · Ходьба на месте"
           find_ui 'Запустить таймер подхода'
           tap 'Техника и мышцы'
           tap 'Назад'

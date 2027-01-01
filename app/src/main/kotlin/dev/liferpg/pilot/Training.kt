@@ -293,17 +293,26 @@ fun MainActivity.sessionScreen(){
     questBar(if(x.b("warm"))"Разминка · ${i+1}/${all.count{it.b("warm")}}" else "Этап ${i+1} из ${all.size}"){go(true){questText(row.s("title"),row.s("note").ifBlank{plan.s("title")})}}
     barLine(i,all.size);space(8)
     panel{
-        if(!rest && plan.built && x.s("move")=="Присед к стулу"){
+        val key=if(x.b("warm") && x.s("name").startsWith("Репетиция ·"))
+            all.firstOrNull{!it.b("warm")}?.let{poseKey(it)}.orEmpty() else poseKey(x)
+        if(!rest && hasPose(key)){
             val line=this@sessionScreen.row()
             val copy=android.widget.LinearLayout(this).apply{orientation=android.widget.LinearLayout.VERTICAL}
             inside(copy){
-                head(x.s("name").substringBefore(" · стул у стены"))
-                text("Стул у стены. Отведи таз назад. За 2–3 с коснись сиденья и встань. Стопы на полу.",15)
+                if(plan.built && x.s("move")=="Присед к стулу"){
+                    head(x.s("name").substringBefore(" · стул у стены"))
+                    text("Стул у стены. Отведи таз назад. За 2–3 с коснись сиденья и встань. Стопы на полу.",15)
+                }else{
+                    val name=x.s("name")
+                    head(name.substringBefore(" · "))
+                    val cue=name.substringAfter(" · ","")
+                    if(cue.isNotBlank())text(cue,15)
+                }
             }
             line.put(copy,stretch=true)
-            val pose=symbol("chair_squat").apply{
+            val pose=poseIcon(key).apply{
                 importantForAccessibility=android.view.View.IMPORTANT_FOR_ACCESSIBILITY_YES
-                contentDescription="Вид сбоку. Таз касается края стула, руки вытянуты вперёд."
+                contentDescription=if(key!="Присед к стулу")"Силуэт · $key" else "Вид сбоку. Таз касается края стула, руки вытянуты вперёд."
             }
             val side=dp(if(resources.configuration.screenWidthDp<350)72 else 88)
             line.put(pose,side,side,left=dp(8))

@@ -78,6 +78,9 @@ fun main() {
     }
     val legacy=training(asset("demo.lrtraining"))
     check(legacy.size==56)
+    legacy.arr("days").rows().flatMap{it.arr("items").rows()}.forEach{
+        check(hasPose(poseKey(it))){it.s("name")}
+    }
     check(legacy.arr("days").rows().count{it.arr("items").length()>0}==40)
     check(runCatching{training("{}".toByteArray())}.isFailure)
     check(runCatching{skill(ByteArray(100))}.isFailure)
@@ -94,6 +97,10 @@ fun main() {
             if(items.length()==0)check(!updated.has("warm")) else {
                 check(items.getInt(0)==0 && items.getInt(1)==1)
                 val warm=updated.arr("warm").rows()
+                warm.forEach{
+                    val key=poseKey(it)
+                    check(hasPose(if(key=="Репетиция") poseKey(home.arr("items").getJSONObject(items.getInt(3))) else key)){key}
+                }
                 check(warm.sumOf{it.n("seconds")}==1200)
                 check(warm.dropLast(1).all{it.b("chain")} && !warm.last().b("chain"))
                 check(updated.n("minutes")==row.n("minutes")+(if(items.optInt(2)==2)9 else 12))
@@ -102,6 +109,7 @@ fun main() {
             if(mode==0 && items.length()>0)total++
             repeat(items.length()){i->
                 val x=home.arr("items").getJSONObject(items.getInt(i))
+                check(hasPose(poseKey(x))){x.s("name")}
                 check(atlas.has(x.s("move")) && x.n("sets")>0)
                 if(x.b("chain"))check(mode==0 && i<items.length()-1)
             }
