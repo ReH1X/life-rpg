@@ -90,6 +90,15 @@ fun main() {
         repeat(2){mode->
             val row=home.arr("rows").getJSONObject(days.getJSONArray(d).getInt(mode))
             val items=row.arr("items")
+            val updated=warmed(row)
+            if(items.length()==0)check(!updated.has("warm")) else {
+                check(items.getInt(0)==0 && items.getInt(1)==1)
+                val warm=updated.arr("warm").rows()
+                check(warm.sumOf{it.n("seconds")}==1200)
+                check(warm.dropLast(1).all{it.b("chain")} && !warm.last().b("chain"))
+                check(updated.n("minutes")==row.n("minutes")+(if(items.optInt(2)==2)9 else 12))
+                check(warmed(updated)===updated)
+            }
             if(mode==0 && items.length()>0)total++
             repeat(items.length()){i->
                 val x=home.arr("items").getJSONObject(items.getInt(i))

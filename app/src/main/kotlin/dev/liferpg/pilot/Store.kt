@@ -161,11 +161,17 @@ class Store(val ctx:Context){
         if(!p.built)return p.arr("days").getJSONObject(i)
         val lite=!preview && profile.obj("days").optJSONObject(at(p,i))?.b("gentle")==true
         val id=home.arr("days").getJSONArray(i).getInt(if(lite)1 else 0)
-        return home.arr("rows").getJSONObject(id)
+        val source=home.arr("rows").getJSONObject(id)
+        val d=profile.obj("days").optJSONObject(at(p,i))
+        val legacy=!preview && d!=null && !d.b("warm20") && (d.n("done")>0 || d.optLong("end")!=0L || d.b("workout"))
+        return if(legacy)source else warmed(source)
     }
     fun items(p:Obj,row:Obj):List<Obj>{
         val list=row.arr("items")
-        return if(p.built)(0 until list.length()).map{home.arr("items").getJSONObject(list.getInt(it))} else list.rows()
+        if(!p.built)return list.rows()
+        val skip=if(!row.has("warm"))0 else if(list.optInt(2)==2)3 else 2
+        return row.optJSONArray("warm")?.rows().orEmpty()+
+            (skip until list.length()).map{home.arr("items").getJSONObject(list.getInt(it))}
     }
     fun session():List<Obj>{
         val p=plan?:return emptyList()

@@ -216,6 +216,7 @@ private fun MainActivity.currentDay(plan:Obj){
             day.b("sick")->button("Вернуть занятие"){day.put("sick",false);changed()}
             day.b("workout")->head("✓ Тренировка выполнена")
             else->{
+                if(row.has("warm"))pair("Разминка","20 мин")
                 text("${day.n("done")} / ${session.size} этапов",14,accent,true)
                 barLine(day.n("done"),session.size);space(10)
                 button(if(started)"Продолжить тренировку" else "Начать тренировку",true){go(true){sessionScreen()}}
@@ -243,8 +244,14 @@ private fun MainActivity.sheet(plan:Obj,row:Obj,date:String,d:Obj){
     questBar(row.s("title")){go(true){questText("Подробнее",notes)}}
     val list=Sections(this)
     items.forEachIndexed{i,item->
+        if(item.b("warm")){
+            if(i==0)list.add("Разминка","ui_clock","20 мин"){
+                panel{items.filter{it.b("warm")}.forEach{text(it.s("name")+" · "+goal(it),15)}}
+            }
+            return@forEachIndexed
+        }
         val name=item.s("name")
-        list.add("${i+1}. "+name.substringBefore(" · "),badge="${item.n("sets")} × ${goal(item)}"){
+        list.add("${i+1-items.count{it.b("warm")}}. "+name.substringBefore(" · "),badge="${item.n("sets")} × ${goal(item)}"){
             panel{
                 name.substringAfter(" · ","").takeIf{it!=""}?.let{text(it,15)}
                 hint("Отдых · ${item.n("rest")} с")
@@ -283,7 +290,7 @@ fun MainActivity.sessionScreen(){
     val rest=day.b("rest")
     val end=day.optLong("end")
     val row=store.row(plan,store.offset(plan))
-    questBar("Этап ${i+1} из ${all.size}"){go(true){questText(row.s("title"),row.s("note").ifBlank{plan.s("title")})}}
+    questBar(if(x.b("warm"))"Разминка · ${i+1}/${all.count{it.b("warm")}}" else "Этап ${i+1} из ${all.size}"){go(true){questText(row.s("title"),row.s("note").ifBlank{plan.s("title")})}}
     barLine(i,all.size);space(8)
     panel{
         head(if(rest)"Отдых" else x.s("name").substringBefore(" · "))
@@ -291,7 +298,7 @@ fun MainActivity.sessionScreen(){
         if(cue.isNotBlank())text(cue)
         val ordinal=1+all.subList(0,i).asReversed().takeWhile{it===x}.size
         head("Подход $ordinal из ${x.n("sets")} · "+goal(x))
-        fun setTimer(value:Long){day.put("end",value).put("rest",false);store.save();render()}
+        fun setTimer(value:Long){if(x.b("warm"))day.put("warm20",true);day.put("end",value).put("rest",false);store.save();render()}
         when{
             end>0->{
                 val timer=text("",40,accent,true)
@@ -316,7 +323,39 @@ fun MainActivity.sessionScreen(){
         }
     }
     hint("При боли остановись.")
-    if(plan.built)menuRow("Техника и мышцы","glyph1"){go(true){exercise(x.s("move"))}}
+    if(plan.built && (!x.b("warm") || i==0))menuRow("Техника и мышцы","glyph1"){go(true){exercise(x.s("move"))}}
     menuRow("Сегодня по плану","ui_list"){go(true){sheet(plan,row,store.date,day)}}
     button("Продолжить позже"){back()}
+}
+
+private val warmSteps=listOf(
+    3 to "Ходьба на месте · начни медленно, подключи руки. Дыши свободно, сохраняй разговорный темп",
+    1 to "Пятки вперёд · поочерёдно касайся пола пяткой, носок к себе. Опорное колено мягкое",
+    1 to "Приставной шаг · два шага вправо и два влево, без прыжков",
+    1 to "Плечи · шагай и чередуй по пять мягких кругов плечами вперёд и назад",
+    1 to "Локти и кисти · сгибай руки, раскрывай ладони и плавно поворачивай предплечья без усилия",
+    1 to "Лопатки · потянись руками вперёд, затем отведи локти назад. Плечи держи низко",
+    1 to "Грудной отдел · плавно раскрывай по одной руке в сторону, без рывков и прогиба в пояснице",
+    1 to "Голеностоп · у опоры мягко выводи колено над носком, пятка на полу. Чередуй стороны",
+    1 to "Икры · у опоры выполни 8–10 плавных подъёмов на носки, затем шагай",
+    1 to "Тазобедренные суставы · держась за опору, отводи ногу в сторону и возвращай. Чередуй ноги",
+    1 to "Ягодицы и бёдра · 6–8 раз отведи таз назад с мягкими коленями и ровной спиной. Затем шагай",
+    1 to "Полуприсед · 6–8 раз слегка присядь к устойчивому стулу. Пятки на полу. Затем шагай",
+    1 to "Корпус · поднимай колени поочерёдно к противоположной ладони. Держи спину ровно",
+    1 to "Руки и грудь · шагай, плавно выпрямляя руки перед собой и возвращая локти к бокам",
+    1 to "Бодрый шаг · чуть прибавь темп без одышки. В лёгкий день оставь спокойный шаг"
+)
+fun warmed(row:Obj):Obj{
+    val ids=row.arr("items")
+    if(ids.length()==0 || row.has("warm"))return row
+    val strength=ids.optInt(2)==2
+    val finish=if(strength)"Репетиция · по 3–5 лёгких повторов первых двух движений без груза, между ними шагай"
+        else "Подготовка · начни с лёгкой ходьбы и постепенно приближайся к темпу занятия без ускорений"
+    val warm=Arr()
+    val steps=warmSteps+(3 to finish)
+    steps.forEachIndexed{i,(minutes,name)->
+        warm.put(Obj().put("name",name).put("seconds",minutes*60).put("sets",1).put("rest",0)
+            .put("warm",true).put("chain",i<steps.lastIndex).put("move",if(i==0)"Шаг" else "Разминка"))
+    }
+    return Obj(row.toString()).put("warm",warm).put("minutes",row.n("minutes")+if(strength)9 else 12)
 }
