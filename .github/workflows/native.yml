@@ -65,7 +65,6 @@ jobs:
           adb shell am start -W -n "$component"
           tap android.widget.EditText
           adb shell input text KotlinTester
-          if adb shell dumpsys input_method | grep -q mInputShown=true; then adb shell input keyevent BACK; fi
           tap 'Открыть задания на сегодня'
           find_ui 'Экранное время'
           adb shell am force-stop "$pkg"
@@ -102,7 +101,6 @@ jobs:
           tap 'Ввести время вручную'
           tap android.widget.EditText
           adb shell input text 1
-          if adb shell dumpsys input_method | grep -q mInputShown=true; then adb shell input keyevent BACK; fi
           tap 'Сохранить время'
           tap 'Задания'
           find_ui 'Вручную 1 ч'
