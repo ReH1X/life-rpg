@@ -242,8 +242,7 @@ jobs:
           find_ui 'Сегодня записей нет'
           tap 'Назад'
           tap 'Обед'
-          if grep -Fq 'Омлет с сыром' /tmp/view; then exit 1; fi
-          find_ui 'Рецепт'
+          find_ui 'Индейка по-строгановски с рисом'
           if grep -Fq 'Омлет с сыром' /tmp/view; then exit 1; fi
           echo 'Diary and portions verified'
           adb shell am force-stop "$pkg"
@@ -266,7 +265,18 @@ jobs:
           grep -Fq '0 / 60 мин' /tmp/view
           grep -Fq '15 / 60 мин' /tmp/view
           adb exec-out screencap -p > today.png
+          tap 'Спорт'
+          find_ui 'Ноги и жим'
+          adb exec-out screencap -p > sport.png
+          tap 'Питание'
+          find_ui 'Омлет с сыром и тостами'
+          adb exec-out screencap -p > food.png
+          tap 'Профиль'
+          find_ui 'Темы приложения'
+          adb exec-out screencap -p > profile.png
           adb shell wm density 360
+          sleep 2
+          tap 'Задания'
           tap 'Рисование'
           tap 'Линия и форма'
           tap 'Заполни десять'
@@ -277,15 +287,6 @@ jobs:
           find_ui 'Доска и фигуры'
           tap 'Доска и фигуры'
           find_ui 'Выполнено'
-          tap 'Спорт'
-          find_ui 'Ноги и жим'
-          adb exec-out screencap -p > sport.png
-          tap 'Питание'
-          find_ui 'Омлет с сыром и тостами'
-          adb exec-out screencap -p > food.png
-          tap 'Профиль'
-          find_ui 'Темы приложения'
-          adb exec-out screencap -p > profile.png
           echo 'Native upgrade verified'
       - uses: actions/upload-artifact@v4
         with:
