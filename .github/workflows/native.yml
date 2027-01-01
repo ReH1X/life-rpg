@@ -33,6 +33,9 @@ jobs:
           timeout 60 adb wait-for-device
           timeout 240 bash -c 'until adb shell getprop sys.boot_completed | grep -q 1; do sleep 2; done'
           adb shell input keyevent 82
+          for setting in window_animation_scale transition_animation_scale animator_duration_scale; do
+            adb shell settings put global "$setting" 0
+          done
           adb shell settings put system screen_off_timeout 1800000
           adb shell getprop ro.product.cpu.abilist
           pkg=dev.liferpg.block.python.focus
@@ -42,7 +45,7 @@ jobs:
           find_ui() {
             local label="$1" node
             for i in {1..5}; do
-              sleep 1
+              sleep 0.4
               adb shell uiautomator dump /sdcard/screen.xml >/dev/null || continue
               adb exec-out cat /sdcard/screen.xml | sed 's/<node /\n/g' > /tmp/view
               node=$(grep -F "$label" /tmp/view | head -1 || true)
@@ -71,6 +74,11 @@ jobs:
           find_ui 'Экранное время'
           tap 'Профиль'
           find_ui KotlinTester
+          find_ui 'LIFE RPG Native · 0.4.2'
+          if [[ "${{ matrix.api }}" == 34 ]]; then
+            tap 'Темы приложения'
+            tap 'Классика'
+          fi
           tap 'Задания'
           find_ui 'Настроить доступ'
           tap 'Ходьба'
@@ -155,11 +163,18 @@ jobs:
           find_ui 'Рисование'
           if grep -Eq 'Добавить навык|Доступ к статистике не выдан|Добавить книгу|Книжное ремесло' /tmp/view; then exit 1; fi
           # Measure the compact layout at a phone width of 360 dp.
+          if [[ "${{ matrix.api }}" == 34 ]]; then
+            adb shell wm size 1080x2376
+          else
+            adb shell wm size 1080x1920
+          fi
           adb shell wm density 480
+          sleep 2
           find_ui 'Рисование'
           for name in 'Экранное время' 'Ходьба' 'Чтение' 'Шахматы' 'Рисование'; do
             grep -F "$name" /tmp/view | head -1 | grep -o 'bounds="[^"]*"'
           done
+          test "$(grep -Fc '0 / 60 мин' /tmp/view)" -eq 2
           adb exec-out screencap -p > today.png
           adb shell wm density 360
           tap 'Навыки'

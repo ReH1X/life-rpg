@@ -45,6 +45,7 @@ fun MainActivity.todayPage(){
     val dark=p.n("theme") in 1..3
     val gold=Color.parseColor(if(dark)"#F1C677" else "#96601C")
     val narrow=resources.configuration.screenWidthDp<355 || resources.configuration.fontScale>1.18f
+    val compact=resources.configuration.screenHeightDp<=680
     fun line(vertical:Boolean=false)=LinearLayout(this).also{
         it.orientation=if(vertical)LinearLayout.VERTICAL else LinearLayout.HORIZONTAL
         it.gravity=Gravity.CENTER_VERTICAL
@@ -74,11 +75,11 @@ fun MainActivity.todayPage(){
         if(add)base.setStroke(dp(1),mix(surface,accent,.38f),dp(5).toFloat(),dp(4).toFloat())
         tile.background=RippleDrawable(ColorStateList.valueOf((accent and 0xffffff) or 0x21000000),base,bg(Color.WHITE))
         val x=dp(if(hero)16 else 14)
-        val y=dp(if(hero)15 else 13)
+        val y=dp(when{hero->if(compact)12 else 15;compact->9;else->13})
         tile.setPadding(x,y,x,y)
-        tile.minimumHeight=dp(if(add)52 else 78)
+        tile.minimumHeight=dp(if(add)52 else if(compact)66 else 78)
         clickCard(tile,action)
-        screen.place(tile,-1,top=if(hero)8 else 10)
+        screen.place(tile,-1,top=if(compact)7 else if(hero)8 else 10)
         return tile
     }
 

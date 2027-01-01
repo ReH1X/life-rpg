@@ -120,12 +120,14 @@ class MainActivity: Activity(){
         window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         color=palettes[p.n("theme").coerceIn(0,5)].split(" ").map{Color.parseColor("#$it")}
         val wrap=LinearLayout(this).apply{orientation=LinearLayout.VERTICAL;setBackgroundColor(color[2])}
-        parent=LinearLayout(this).apply{orientation=LinearLayout.VERTICAL;setPadding(dp(16),dp(16),dp(16),dp(28))}
+        val dashboard=tab==0 && stack.isEmpty() && p.s("name").isNotBlank()
+        val compact=dashboard && resources.configuration.screenHeightDp<=680
+        parent=LinearLayout(this).apply{orientation=LinearLayout.VERTICAL;setPadding(dp(16),dp(if(compact)8 else 16),dp(16),dp(if(compact)8 else 28))}
         scroll=ScrollView(this).apply{addView(this@MainActivity.parent,-1,-2)}
         wrap.addView(scroll,LinearLayout.LayoutParams(-1,0,1f))
         window.statusBarColor=color[2];window.navigationBarColor=color[0]
         window.decorView.systemUiVisibility=if(p.n("theme") in 1..3)0 else View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR or View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR
-        if(tab!=0 || stack.isNotEmpty() || p.s("name").isBlank())text("L I F E   R P G     /     "+store.date+"   МСК",12,accent,true)
+        if(!dashboard)text("L I F E   R P G     /     "+store.date+"   МСК",12,accent,true)
         if(p.s("name").isBlank()){
             title("Начало пути")
             box{

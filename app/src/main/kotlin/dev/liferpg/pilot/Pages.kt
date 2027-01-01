@@ -115,7 +115,7 @@ fun MainActivity.profile(){
         }}
         button("Health Connect"){go{health()}}
     }
-    hint("LIFE RPG Native · 0.4.0")
+    hint("LIFE RPG Native · "+packageManager.getPackageInfo(packageName,0).versionName)
 }
 
 fun nutrition(row:Arr)=listOf("ккал","Б","Ж","У").mapIndexed{i,t->"$t ${row.getDouble(i+3).roundToInt()}"}.joinToString(" · ")
