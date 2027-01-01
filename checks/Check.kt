@@ -3,6 +3,21 @@ package dev.liferpg.pilot
 import java.io.File
 
 fun main() {
+    val pair=selectForDay(selectForDay(emptyList(),CHESS),BOOK)
+    check(pair==listOf(CHESS,BOOK))
+    check(selectForDay(pair,CHESS)==pair)
+    check(runCatching{selectForDay(pair,"third")}.isFailure)
+    check(selectForDay(pair-CHESS,"third")==listOf(BOOK,"third"))
+    val oldDay=Obj().put("screen_skills",Obj().put("earned","Уже получен"))
+    migrateSelection(oldDay,listOf("inactive",BOOK,CHESS,BOOK)){it!="inactive"}
+    check(oldDay.arr("selected").ids()==listOf("earned",BOOK))
+    migrateSelection(oldDay,listOf(CHESS)){true}
+    check(oldDay.arr("selected").ids()==listOf("earned",BOOK))
+    val tomorrow=Obj()
+    migrateSelection(tomorrow,emptyList()){true}
+    check(tomorrow.arr("selected").length()==0)
+    check(briefTime(0)=="0 мин" && briefTime(172)=="2 ч 52 мин" && briefTime(300)=="5 ч")
+    println("OK: 2 slots, duplicate, replacement, migration, restart, next day, time labels")
     val denied=ScreenReading(Access.DENIED)
     val ready=ScreenReading(Access.READY,75)
     check("осталось" !in usageSummary(180,0,denied,null))
