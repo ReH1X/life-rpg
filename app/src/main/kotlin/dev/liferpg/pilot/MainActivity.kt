@@ -28,7 +28,8 @@ class MainActivity: Activity(){
     var healthText=""
     var healthSteps:TextView?=null
     var usage:TextView?=null
-    var minutes=-2
+    var screenReading=ScreenReading(Access.CHECKING)
+    var usageRequest=0
     var readId=0
     var request:((ByteArray)->Unit)?=null
     val themes=listOf("Песок","Хвойный лес","Полночь","Аметист","Фарфор","Классика")
@@ -144,7 +145,7 @@ class MainActivity: Activity(){
         setContentView(wrap)
         if(y>0)scroll.post{scroll.scrollTo(0,y)}
     }
-    private fun newDay(){store.rollover();root(0);refreshUsage()}
+    private fun newDay(){screenReading=ScreenReading(Access.CHECKING);store.rollover();root(0);refreshUsage()}
     private val pulse=object:Runnable{
         override fun run(){
             if(today()!=store.date)newDay() else tick?.invoke()
@@ -162,7 +163,7 @@ class MainActivity: Activity(){
         handler.post(pulse);refreshUsage()
         if(p.b("connected"))syncHealth()
     }
-    override fun onPause(){handler.removeCallbacks(pulse);handler.removeCallbacks(refresh);super.onPause()}
+    override fun onPause(){usageRequest++;handler.removeCallbacks(pulse);handler.removeCallbacks(refresh);super.onPause()}
     override fun onDestroy(){readId++;handler.removeCallbacksAndMessages(null);store.close();super.onDestroy()}
     fun pick(callback:(ByteArray)->Unit){
         request=callback

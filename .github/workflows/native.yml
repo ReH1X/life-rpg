@@ -2,26 +2,30 @@ name: Kotlin Android upgrade
 on:
   push:
     branches: [kotlin]
-    paths: ["app/**", "releases/*.apk"]
+    paths: ["app/**", "releases/*.apk", ".github/workflows/native.yml"]
 permissions:
   contents: read
 jobs:
   startup:
+    strategy:
+      fail-fast: false
+      matrix:
+        api: [34, 36]
     runs-on: ubuntu-latest
     timeout-minutes: 12
     steps:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-      - name: Boot Android 14 with ARM translation
+      - name: Check screen-time access on API ${{ matrix.api }}
         run: |
           set -eu
           sudo setfacl -m u:"$USER":rw /dev/kvm
           export PATH="$ANDROID_HOME/emulator:$ANDROID_HOME/platform-tools:$ANDROID_HOME/cmdline-tools/latest/bin:$PATH"
-          sdkmanager "system-images;android-34;google_apis;x86_64" "emulator" > /tmp/sdk.log
+          sdkmanager "system-images;android-${{ matrix.api }};google_apis;x86_64" "emulator" > /tmp/sdk.log
           export ANDROID_AVD_HOME="$HOME/.android/avd"
           mkdir -p "$ANDROID_AVD_HOME"
-          echo no | avdmanager create avd -n life -k "system-images;android-34;google_apis;x86_64"
+          echo no | avdmanager create avd -n life -k "system-images;android-${{ matrix.api }};google_apis;x86_64"
           export ANDROID_AVD_HOME="$(dirname "$(find "$HOME" -name life.ini -print -quit)")"
           emulator -list-avds | grep -Fx life
           emulator -avd life -no-window -no-snapshot -no-boot-anim -no-audio -gpu swiftshader_indirect -cores 2 -memory 3072 >/tmp/emulator.log 2>&1 &
@@ -54,7 +58,7 @@ jobs:
             exit 1
           }
           tap() { find_ui "$1"; adb shell input tap "$X" "$Y"; }
-          adb install releases/LifeRPG-0.2.2.1-python.5-arm64.apk
+          adb install releases/LifeRPG-0.4.0.apk
           adb shell am start -W -n "$component"
           tap android.widget.EditText
           adb shell input text KotlinTester
@@ -62,11 +66,46 @@ jobs:
           tap 'Открыть задания на сегодня'
           find_ui 'Экранное время'
           adb shell am force-stop "$pkg"
-          adb install -r releases/LifeRPG-0.4.0.apk
+          adb install -r releases/LifeRPG-0.4.1.apk
           adb shell am start -W -n "$component"
           find_ui 'Экранное время'
           tap 'Профиль'
           find_ui KotlinTester
+          tap 'Задания'
+          find_ui 'Доступ к статистике не выдан'
+          tap 'Лимит и бонусы'
+          tap 'Если переключатель серый'
+          tap 'Сведения о приложении'
+          find_ui 'com.android.settings'
+          adb shell input keyevent BACK
+          tap 'Открыть список приложений'
+          find_ui 'com.android.settings'
+          adb shell input keyevent BACK
+          tap 'Ввести время вручную'
+          tap android.widget.EditText
+          adb shell input text 1
+          if adb shell dumpsys input_method | grep -q mInputShown=true; then adb shell input keyevent BACK; fi
+          tap 'Сохранить время'
+          tap 'Задания'
+          find_ui 'Вручную 1 ч 0 мин · осталось 2 ч 0 мин'
+          adb shell am force-stop "$pkg"
+          adb shell am start -W -n "$component"
+          find_ui 'Вручную 1 ч 0 мин'
+          tap 'Лимит и бонусы'
+          tap 'Доступ к статистике Android'
+          find_ui 'com.android.settings'
+          # Only simulate a system grant and revocation on this disposable emulator.
+          adb shell cmd appops set "$pkg" GET_USAGE_STATS allow
+          adb shell input keyevent BACK
+          find_ui 'Доступ разрешён'
+          tap 'Проверить доступ'
+          find_ui 'Доступ разрешён'
+          adb shell cmd appops set "$pkg" GET_USAGE_STATS deny
+          adb shell am force-stop "$pkg"
+          adb shell am start -W -n "$component"
+          find_ui 'Доступ к статистике не выдан'
+          find_ui 'Вручную 1 ч 0 мин'
+          echo 'Screen time access verified'
           tap 'Спорт'
           tap 'Домашняя программа'
           tap 'Посмотреть год'

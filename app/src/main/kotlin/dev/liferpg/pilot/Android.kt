@@ -90,17 +90,50 @@ fun Context.alerts():Boolean{
     val m=getSystemService(NotificationManager::class.java)!!
     return m.areNotificationsEnabled() && m.getNotificationChannel("focus")?.importance!=NotificationManager.IMPORTANCE_NONE
 }
-fun sample(c:Context):Int{
-    if(Build.VERSION.SDK_INT<28)return -3
-    val enabled=c.getSystemService(AppOpsManager::class.java)!!.checkOpNoThrow(AppOpsManager.OPSTR_GET_USAGE_STATS,android.os.Process.myUid(),c.packageName)==AppOpsManager.MODE_ALLOWED
-    val jobs=c.getSystemService(JobScheduler::class.java)!!
-    if(!enabled || !c.alerts()) jobs.cancel(ID)
-    else if(jobs.getPendingJob(ID)==null)jobs.schedule(JobInfo.Builder(ID,ComponentName(c,ScreenTimeJob::class.java)).setPeriodic(900000L).setPersisted(true).build())
-    if(!enabled)return -1
+enum class Access(val label:String){
+    CHECKING("Проверяю доступ…"),
+    UNSUPPORTED("Для автоучёта нужен Android 9 или новее"),
+    DENIED("Доступ к статистике не выдан"),
+    UNKNOWN("Не удалось проверить доступ"),
+    EMPTY("Доступ разрешён · Android пока не вернул данные"),
+    READY("Доступ разрешён · автоучёт")
+}
+data class ScreenReading(val status:Access,val used:Int?=null)
+
+private fun Context.canReadUsage():Boolean {
+    val ops=getSystemService(AppOpsManager::class.java)?:return false
+    val mode=ops.checkOpNoThrow(AppOpsManager.OPSTR_GET_USAGE_STATS,android.os.Process.myUid(),packageName)
+    return mode==AppOpsManager.MODE_ALLOWED || (mode==AppOpsManager.MODE_DEFAULT &&
+        checkSelfPermission(android.Manifest.permission.PACKAGE_USAGE_STATS)==android.content.pm.PackageManager.PERMISSION_GRANTED)
+}
+
+private fun Context.scheduleUsage(enabled:Boolean){
+    val jobs=getSystemService(JobScheduler::class.java)?:return
+    if(!enabled || !alerts()){
+        jobs.cancel(ID)
+        getSystemService(NotificationManager::class.java)?.cancel(ID)
+    }else if(jobs.getPendingJob(ID)==null){
+        jobs.schedule(JobInfo.Builder(ID,ComponentName(this,ScreenTimeJob::class.java))
+            .setPeriodic(900000L).setPersisted(true).build())
+    }
+}
+fun sample(c:Context):ScreenReading{
+    if(Build.VERSION.SDK_INT<28)return ScreenReading(Access.UNSUPPORTED)
+    val enabled=c.canReadUsage()
+    // Notification or scheduler failures must not hide a successful reading.
+    runCatching{c.scheduleUsage(enabled)}
+    if(!enabled)return ScreenReading(Access.DENIED)
+    val used=try{readMinutes(c)}catch(e:SecurityException){
+        return ScreenReading(if(c.canReadUsage()) Access.EMPTY else Access.DENIED)
+    }catch(e:RuntimeException){null} ?: return ScreenReading(Access.EMPTY)
+    runCatching{notifyLimit(c,used)}
+    return ScreenReading(Access.READY,used)
+}
+private fun readMinutes(c:Context):Int?{
     val date=today()
     val now=System.currentTimeMillis()
     var cursor=LocalDate.parse(date).atStartOfDay(MSK).toInstant().toEpochMilli()
-    val events=c.getSystemService(UsageStatsManager::class.java)!!.queryEvents(cursor-86400000L,now)?:return -2
+    val events=c.getSystemService(UsageStatsManager::class.java)!!.queryEvents(cursor-86400000L,now)?:return null
     val e=UsageEvents.Event()
     var on=false
     var unlocked=false
@@ -122,9 +155,12 @@ fun sample(c:Context):Int{
         }
         seen=true
     }
-    if(!seen)return -2
+    if(!seen)return null
     advance(now)
-    val used=(sum/60000).toInt()
+    return (sum/60000).toInt()
+}
+private fun notifyLimit(c:Context,used:Int){
+    val date=today()
     val prefs=c.getSharedPreferences("focus",0)
     val limit=prefs.getInt("base",180)+if(date==prefs.getString("day",""))prefs.getInt("bonus",0) else 0
     val m=c.getSystemService(NotificationManager::class.java)!!
@@ -136,34 +172,95 @@ fun sample(c:Context):Int{
             .setContentText("Время для перерыва. Ещё одна цель даст час.").setContentIntent(action).setAutoCancel(true).build())
         prefs.edit().putString("sent","$date/$limit").apply()
     }
-    return used
 }
+
 fun MainActivity.refreshUsage(){
     handler.removeCallbacks(refresh);handler.postDelayed(refresh,60000)
+    val requestId=++usageRequest
+    val date=store.date
     worker.execute{
-        val value=runCatching{sample(applicationContext)}.getOrDefault(-2)
-        handler.post{if(!isDestroyed){minutes=value;updateUsage()}}
-    }
-}
-fun MainActivity.updateUsage(){
-    val total=store.base+store.rewards().size*60
-    val value=when(minutes){
-        -3->"Нужен Android 9+"
-        -2->"Статистика пока недоступна"
-        -1->"Разреши доступ к статистике"
-        else->"На экране ${duration(minutes)} · "+when{
-            total>minutes->"осталось "+duration(total-minutes)
-            total==minutes->"лимит исчерпан"
-            else->"сверх лимита "+duration(minutes-total)
+        val value=runCatching{sample(applicationContext)}.getOrDefault(ScreenReading(Access.UNKNOWN))
+        handler.post{
+            if(!isDestroyed && requestId==usageRequest && date==store.date){
+                screenReading=value
+                updateUsage()
+            }
         }
     }
-    usage?.text="Лимит ${duration(total)} · бонус +${store.rewards().size} ч\n$value"
+}
+
+private const val MANUAL="manual_screen_minutes"
+fun usageSummary(total:Int,bonus:Int,reading:ScreenReading,manual:Int?):String{
+    val used=reading.used?:manual
+    val source=if(reading.used!=null)"На экране" else "Вручную"
+    val amount=if(used==null)"" else "\n$source ${duration(used)} · "+when{
+        total>used->"осталось "+duration(total-used)
+        total==used->"лимит исчерпан"
+        else->"сверх лимита "+duration(used-total)
+    }
+    return "Лимит ${duration(total)} · бонус +$bonus ч\n${reading.status.label}$amount"
+}
+fun MainActivity.updateUsage(){
+    val bonus=store.rewards().size
+    usage?.text=usageSummary(store.base+bonus*60,bonus,screenReading,day.optInt(MANUAL,-1).takeIf{it in 0..1440})
+}
+
+private fun MainActivity.openSettings(vararg choices:Intent){
+    for(intent in choices){
+        try{startActivity(intent);return}
+        catch(_:ActivityNotFoundException){}
+        catch(_:SecurityException){}
+    }
+    msg("Открой настройки телефона и найди «Данные об использовании»")
+}
+private fun MainActivity.usageIntent()=Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS)
+    .setData(android.net.Uri.fromParts("package",packageName,null))
+
+private fun MainActivity.accessHelp(){
+    title("Если переключатель серый")
+    box{
+        hint("Android может ограничивать доступ для APK. Подтверждай его только для сборки, которой доверяешь.")
+        text("1. В сведениях о LIFE RPG Native открой ⋮. Если есть пункт «Разрешить доступ к настройкам» или «Разрешить ограниченные настройки», подтверди его.")
+        button("Сведения о приложении",true){
+            openSettings(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,usageIntent().data),
+                Intent(Settings.ACTION_MANAGE_APPLICATIONS_SETTINGS))
+        }
+        text("2. Вернись в список «Данные об использовании». Выбери LIFE RPG Native и включи доступ.")
+        button("Открыть список приложений"){openSettings(Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS),usageIntent())}
+        hint("При возврате доступ проверится сам. Если пункт отсутствует или заблокирован, введи итог за день вручную. Для остальных функций доступ не нужен.")
+        button("Ввести время вручную"){go{manualUsage()}}
+    }
+}
+private fun MainActivity.manualUsage(){
+    title("Экранное время за сегодня")
+    box{
+        hint("Перенеси итог из статистики телефона за сегодня. Запись заменяет предыдущую. Данные Android имеют приоритет. Вручную время не растёт, фоновые предупреждения по нему не приходят.")
+        val n=day.optInt(MANUAL,-1)
+        val h=input("Часы",if(n<0)"" else (n/60).toString())
+        val m=input("Минуты",if(n<0)"" else (n%60).toString())
+        button("Сохранить время",true){
+            require(h.text.isNotBlank() || m.text.isNotBlank()){"Введи часы или минуты"}
+            val total=(if(h.text.isBlank())0 else h.num(24)*60)+(if(m.text.isBlank())0 else m.num(59))
+            require(total<=1440){"В сутках 24 часа"}
+            day.put(MANUAL,total);store.save();back()
+        }
+        if(n>=0)button("Удалить ручную запись"){day.remove(MANUAL);store.save();back()}
+        hint("Новый день начинается в 00:00 МСК.")
+    }
 }
 fun MainActivity.focus(){
     title("Экранное время")
     box{
         usage=text("");updateUsage()
-        button("Доступ к статистике Android"){startActivity(Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS))}
+        hint("LIFE RPG считает время разблокированного экрана по событиям Android. Данные остаются на телефоне.")
+        if(Build.VERSION.SDK_INT>=28){
+            button("Доступ к статистике Android",true){openSettings(usageIntent(),Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS))}
+            button("Если переключатель серый"){go{accessHelp()}}
+            button("Проверить доступ"){
+                screenReading=ScreenReading(Access.CHECKING);updateUsage();refreshUsage()
+            }
+        }
+        button("Ввести время вручную"){go{manualUsage()}}
         button("Уведомления о лимите"){
             if(Build.VERSION.SDK_INT>=33 && !alerts() && !getPreferences(0).getBoolean("asked",false)){
                 getPreferences(0).edit().putBoolean("asked",true).apply()
