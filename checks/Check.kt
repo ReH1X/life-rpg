@@ -3,6 +3,17 @@ package dev.liferpg.pilot
 import java.io.File
 
 fun main() {
+    val denied=ScreenReading(Access.DENIED)
+    val ready=ScreenReading(Access.READY,75)
+    check("осталось" !in usageSummary(180,0,denied,null))
+    check("Вручную 1 ч 0 мин · осталось 2 ч 0 мин" in usageSummary(180,0,denied,60))
+    check("осталось 3 ч 0 мин" in usageSummary(240,1,denied,60))
+    check("лимит исчерпан" in usageSummary(180,0,denied,180))
+    check("сверх лимита 10 мин" in usageSummary(180,0,ScreenReading(Access.EMPTY),190))
+    check("На экране 1 ч 15 мин · осталось 1 ч 45 мин" in usageSummary(180,0,ready,60))
+    check("Вручную" !in usageSummary(180,0,ready,60))
+    check("осталось 3 ч 0 мин" in usageSummary(180,0,ScreenReading(Access.READY,0),60))
+    println("OK: permission denied, manual fallback, limits, rewards, automatic priority")
     val root = File("app/src/main/assets")
     fun asset(s:String)=root.resolve(s).readBytes()
     val chess=skill(asset("chess.lrskill"))
