@@ -21,9 +21,8 @@ class Disclosure:Activity(){
 val healthPerms=listOf("STEPS","DISTANCE","EXERCISE","ACTIVE_CALORIES_BURNED","SLEEP","HEART_RATE","WEIGHT").map{"android.permission.health.READ_$it"}
 fun MainActivity.hasSteps()=Build.VERSION.SDK_INT>=34 && p.b("connected") && checkSelfPermission(healthPerms[0])==0
 fun MainActivity.health(){
-    title("Health Connect")
+    questBar("Health Connect"){go(true){questText("Данные и доступ",NOTICE)}}
     box{
-        hint(NOTICE)
         if(Build.VERSION.SDK_INT<34){text("Нужен Android 14 или новее");return@box}
         val out=text(healthText)
         button("Выдать разрешения",true){requestPermissions(healthPerms.toTypedArray(),49)}
@@ -250,10 +249,22 @@ private fun MainActivity.manualUsage(){
     }
 }
 fun MainActivity.focus(){
-    title("Экранное время")
-    box{
-        usage=text("");updateUsage()
-        hint("LIFE RPG считает время разблокированного экрана по событиям Android. Данные остаются на телефоне.")
+    questBar("Экранное время"){go(true){
+        questBar("Как считается время")
+        box{text("Учитывается разблокированный экран. Проверка в фоне примерно каждые 15 минут. Телефон остаётся доступен, данные хранятся на устройстве.")}
+        box{text("По часу за цели чтения, шагов, тренировку и 60 минут каждого выбранного навыка. Сброс в 00:00 МСК.")}
+    }}
+    panel{usage=text("",15);updateUsage()}
+    val groups=Sections(this)
+    val rewards=store.rewards()
+    groups.add("Бонусы за сегодня","ui_coin","+${rewards.size} ч"){
+        panel{
+            if(rewards.isEmpty())hint("Пока нет бонусов")
+            rewards.forEach{pair(it,"+1 ч")}
+        }
+    }
+    groups.add("Данные Android","ui_clock"){
+        panel{
         if(Build.VERSION.SDK_INT>=28){
             button("Доступ к статистике Android",true){openSettings(usageIntent(),Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS))}
             button("Если переключатель серый"){go{accessHelp()}}
@@ -261,22 +272,17 @@ fun MainActivity.focus(){
                 screenReading=ScreenReading(Access.CHECKING);updateUsage();refreshUsage()
             }
         }
-        button("Ввести время вручную"){go{manualUsage()}}
-        button("Уведомления о лимите"){
+        }
+    }
+    menuRow("Ввести время вручную","ui_journal"){go{manualUsage()}}
+    menuRow("Уведомления о лимите","ui_list"){
             if(Build.VERSION.SDK_INT>=33 && !alerts() && !getPreferences(0).getBoolean("asked",false)){
                 getPreferences(0).edit().putBoolean("asked",true).apply()
                 requestPermissions(arrayOf("android.permission.POST_NOTIFICATIONS"),50)
             }else startActivity(Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE,packageName))
         }
-        hint("Учитывается разблокированный экран. В фоне проверка примерно каждые 15 минут. Телефон остаётся доступен.")
-    }
-    box{
-        head("Бонусы за сегодня")
-        store.rewards().forEach{text("✓ $it · +1 ч")}
-        hint("По часу за цели чтения, шагов, тренировку и 60 минут каждого закреплённого навыка. Сброс в 00:00 МСК.")
-    }
-    box{
-        head("Базовый лимит")
+    groups.add("Базовый лимит","ui_chart",briefTime(store.base)){
+        panel{
         val h=input("Часы",(store.base/60).toString())
         val m=input("Минуты",(store.base%60).toString())
         button("Сохранить лимит",true){
@@ -285,4 +291,5 @@ fun MainActivity.focus(){
             p.put("screen_base",n);changed();refreshUsage()
         }
     }
+}
 }

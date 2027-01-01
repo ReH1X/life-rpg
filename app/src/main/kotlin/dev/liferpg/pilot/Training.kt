@@ -48,6 +48,7 @@ fun MainActivity.sport(){
         if(current && plan.built)menuRow("Дневник нагрузки","ui_journal"){go(true){journal(plan)}}
         if(!current && !plan.built)menuRow("Повторить программу","glyph1"){previewPlan(training(plan.toString().toByteArray()))}
     }
+    if(current && plan?.built==true)menuRow("Вес рюкзака","ui_chart"){go(true){weights()}}
     menuRow("Атлас упражнений","activity_book"){go(true){
         questBar("Атлас упражнений"){go(true){questText("Схемы","Зелёным выделены основные мышцы. Схемы условные.")}}
         store.atlas.keysList().forEach{k->menuRow(k){go(true){exercise(k)}}}
@@ -183,7 +184,7 @@ private fun MainActivity.report(plan:Obj,k:Int,preview:Boolean,selected:String?=
             show
         }
         weeks.add("Неделя ${w+1}",badge=level?.getString(0).orEmpty()){
-            if(level!=null)button("Подробнее"){go(true){questText("Неделя ${w+1}",level.getString(1))}}
+            if(level!=null)button("Подробнее"){go(true){questText("Неделя ${w+1}",level.getString(1).lines().filterNot{it.startsWith("Присед и отжимания")}.joinToString("\n"))}}
             days.forEach{it()}
         }
     }
@@ -251,7 +252,7 @@ private fun MainActivity.sheet(plan:Obj,row:Obj,date:String,d:Obj){
             return@forEachIndexed
         }
         val name=item.s("name")
-        list.add("${i+1-items.count{it.b("warm")}}. "+name.substringBefore(" · "),badge="${item.n("sets")} × ${goal(item)}"){
+        list.add("${i+1-items.count{it.b("warm")}}. "+name.substringBefore(" · "),badge=if(item.b("paired"))"${item.n("sets")/2} × ${goal(item)} на бок" else "${item.n("sets")} × ${goal(item)}"){
             panel{
                 name.substringAfter(" · ","").takeIf{it!=""}?.let{text(it,15)}
                 hint("Отдых · ${item.n("rest")} с")
@@ -283,6 +284,10 @@ fun MainActivity.signal(){
 fun MainActivity.sessionScreen(){
     window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
     val plan=store.plan!!
+    if(plan.built && day.n("done")==0 && day.optLong("end")==0L){
+        day.put("load48",true).put("rowKg",p.optInt("rowKg",4)).put("bridgeKg",p.optInt("bridgeKg",2))
+        store.save()
+    }
     val all=store.session()
     val i=day.n("done")
     if(i>=all.size){head("Тренировка завершена");return}
@@ -323,7 +328,15 @@ fun MainActivity.sessionScreen(){
             if(cue.isNotBlank())text(cue)
         }
         val ordinal=1+all.subList(0,i).asReversed().takeWhile{it===x}.size
-        head("Подход $ordinal из ${x.n("sets")} · "+goal(x))
+        if(x.b("paired")){
+            val side=if(ordinal%2==1)"Левое" else "Правое"
+            head("$side предплечье · "+goal(x))
+            hint("Пара ${(ordinal+1)/2} из ${x.n("sets")/2}")
+        }else{
+            head("Подход $ordinal из ${x.n("sets")} · "+goal(x))
+            if(key=="Передняя поверхность бедра")hint(if(ordinal%2==1)"Левая нога сзади" else "Правая нога сзади")
+            if(key=="Грудные мышцы")hint(if(ordinal%2==1)"Левая рука у стены" else "Правая рука у стены")
+        }
         fun setTimer(value:Long){if(x.b("warm"))day.put("warm20",true);day.put("end",value).put("rest",false);store.save();render()}
         when{
             end>0->{
@@ -346,6 +359,12 @@ fun MainActivity.sessionScreen(){
                 store.advance(i);store.save()
                 if(day.b("workout")){back();refreshUsage()}else render()
             }
+        }
+    }
+    if(!rest && x.s("name").startsWith("Заминка ·")){
+        button("Пропустить ходьбу"){
+            store.advance(i,true);store.save()
+            if(day.b("workout")){back();refreshUsage()}else render()
         }
     }
     hint("При боли остановись.")

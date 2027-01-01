@@ -38,7 +38,7 @@ fun MainActivity.walkingPage(){
             val n=input("Итог с шагомера",day.n("steps").toString())
             button("Сохранить шаги"){require(!hasSteps());day.put("steps",n.num()).put("source","manual");store.save();back()}
         }
-        button("Health Connect  ›"){go{health()}}
+        button("Health Connect  ›"){go(true){health()}}
     }
 }
 
@@ -122,6 +122,7 @@ fun MainActivity.profile(){
     menuRow("Характеристики","ui_chart"){
         go(true){
             questBar("Характеристики")
+            radar(values)
             val tips=listOf("Силовая тренировка +2","Цель шагов и тренировка +1 каждая","Шахматный квест +1","Цель чтения +1","Цель чтения и квест +1 каждый","Книжный квест +2","Книжный квест и силовая тренировка +1 каждый","Обе цели дня, тренировка и квест +1 каждый")
             val list=Sections(this)
             listOf("Сила","Выносливость","Логика","Память","Внимание","Творчество","Ловкость","Дисциплина").forEachIndexed{i,name->
@@ -155,5 +156,5 @@ fun MainActivity.profile(){
             themes.forEachIndexed{i,name->menuRow(name,badge=if(i==p.n("theme"))"✓" else ""){p.put("theme",i);changed()}}
         }
     }
-    menuRow("Health Connect","glyph2"){go{health()}}
+    menuRow("Health Connect","glyph2"){go(true){health()}}
 }

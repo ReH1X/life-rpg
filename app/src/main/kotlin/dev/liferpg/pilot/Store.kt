@@ -164,9 +164,20 @@ class Store(val ctx:Context){
         val source=home.arr("rows").getJSONObject(id)
         val d=profile.obj("days").optJSONObject(at(p,i))
         val legacy=!preview && d!=null && !d.b("warm20") && (d.n("done")>0 || d.optLong("end")!=0L || d.b("workout"))
-        return if(legacy)source else warmed(source)
+        if(legacy)return source
+        val row=warmed(source)
+        if(!row.has("warm"))return row
+        val started=d!=null && (d.n("done")>0 || d.optLong("end")!=0L || d.b("workout"))
+        if(!preview && started && d?.b("load48")!=true)return row
+        val light=lite || source.b("easy") || (i<364 && home.arr("weeks").getJSONArray(i/7).getString(0).contains("Разгруз"))
+        val weights=if(!preview && started && d!=null)d else profile
+        val old=items(p,row)
+        val next=old.map{if(it.b("warm"))it else revised(it,light,weights)}
+        fun time(xs:List<Obj>)=xs.sumOf{(it.n("seconds")+it.n("reps")*4+it.n("rest"))*it.n("sets")}
+        return row.put("adjusted",Arr(next)).put("minutes",maxOf(20,row.n("minutes")+(time(next)-time(old))/60))
     }
     fun items(p:Obj,row:Obj):List<Obj>{
+        row.optJSONArray("adjusted")?.let{return it.rows()}
         val list=row.arr("items")
         if(!p.built)return list.rows()
         val skip=if(!row.has("warm"))0 else if(list.optInt(2)==2)3 else 2
@@ -179,17 +190,20 @@ class Store(val ctx:Context){
         if(i !in 0 until p.size)return emptyList()
         return items(p,row(p,i)).flatMap{item->List(item.n("sets")){item}}
     }
-    fun advance(index:Int){
+    fun advance(index:Int,skip:Boolean=false){
         val all=session()
         require(index==day.n("done") && !day.b("sick"))
         val item=all[index]
-        require(day.optLong("end")==if(item.has("seconds")) -1L else 0L)
+        if(skip){
+            require(item.s("name").startsWith("Заминка ·") && !day.b("rest"))
+            day.put("skippedCool",index)
+        }else require(day.optLong("end")==if(item.has("seconds")) -1L else 0L)
         val rest=if(index==all.lastIndex)0 else item.n("rest")
         day.put("done",index+1).put("rest",rest>0).put("end",if(rest>0) System.currentTimeMillis()+rest*1000L else 0L)
         if(index==all.lastIndex){
             day.put("workout",true).put("strength",all.any{it.has("reps")})
             if(day.s("source").isEmpty() && !profile.b("connected")){
-                val estimate=all.sumOf { it.n("seconds")*cadence(it.s("name")) }
+                val estimate=all.filterIndexed{j,_->j!=day.optInt("skippedCool",-1)}.sumOf { it.n("seconds")*cadence(it.s("name")) }
                 day.put("steps",(estimate+30)/60).put("source","estimate")
             }
         }

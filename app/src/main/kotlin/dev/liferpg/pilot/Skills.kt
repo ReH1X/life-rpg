@@ -105,19 +105,19 @@ fun MainActivity.chooseSkill(){
     title("Добавить навык")
     val saved=store.packs.filterKeys{it !in store.pins && store.next(it)!=null}
     if(saved.isNotEmpty()){
-        head("Мои курсы")
-        for((k,pack) in saved)button(pack.s("title")){store.select(k);root(0)}
+
+        for((k,pack) in saved)libraryRow(pack.s("title"),""){store.select(k);root(0)}
     }
-    head("Каталог")
+
     fun add(pack:Obj){
         store.install(pack)
         store.select(pack.s("id"))
         root(0)
     }
-    if(CHESS !in store.packs)button("Шахматы"){add(skill(assets.open("chess.lrskill").use{it.readBytes()}))}
-    if(BOOK !in store.packs)button("Книжное ремесло"){add(skill(assets.open("bookcraft.lrskill").use{it.readBytes()}))}
+    if(CHESS !in store.packs)libraryRow("Шахматы",""){add(skill(assets.open("chess.lrskill").use{it.readBytes()}))}
+    if(BOOK !in store.packs)libraryRow("Книжное ремесло",""){add(skill(assets.open("bookcraft.lrskill").use{it.readBytes()}))}
     for(pack in Arr(raw("catalog.json")).rows())if(pack.s("id") !in store.packs)
-        button(pack.s("title")){add(pack)}
+        libraryRow(pack.s("title"),""){add(pack)}
     button("Импортировать .lrskill"){pick{previewSkill(skill(it))}}
 }
 fun MainActivity.openBoard(q:Obj){

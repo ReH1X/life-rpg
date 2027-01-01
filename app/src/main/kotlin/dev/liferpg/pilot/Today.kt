@@ -95,7 +95,7 @@ fun MainActivity.todayPage(){
     header.place(settings,dp(48),dp(48),left=4)
     screen.place(header,-1)
 
-    val hero=card(vertical=true,hero=true){go{focus()}}
+    val hero=card(vertical=true,hero=true){go(true){focus()}}
     val heading=line()
     heading.place(icon("time"),dp(21),dp(21))
     heading.place(label("Экранное время",16,ink,true),grow=true,left=7)
@@ -124,7 +124,7 @@ fun MainActivity.todayPage(){
         val skill=key=="gem"
         val tint=if(skill)gold else accent
         val tile=card(action=action)
-        val symbol=icon(key,tint,10)
+        val symbol=if(skill)craft(name,tint) else icon(key,tint,10)
         symbol.background=bg(mix(surface,tint,.115f),if(skill)12 else 24)
         tile.place(symbol,dp(44),dp(44))
         val body=line(true)

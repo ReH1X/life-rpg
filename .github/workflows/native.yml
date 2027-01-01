@@ -61,22 +61,24 @@ jobs:
             exit 1
           }
           tap() { find_ui "$1"; adb shell input tap "$X" "$Y"; }
-          adb install releases/LifeRPG-0.4.6.apk
+          adb install releases/LifeRPG-0.4.7.apk
           adb shell am start -W -n "$component"
           tap android.widget.EditText
           adb shell input text KotlinTester
           tap 'Открыть задания на сегодня'
           find_ui 'Экранное время'
           adb shell am force-stop "$pkg"
-          adb install -r releases/LifeRPG-0.4.7.apk
+          adb install -r releases/LifeRPG-0.4.8.apk
           adb shell am start -W -n "$component"
           find_ui 'Экранное время'
           tap 'Профиль'
           find_ui KotlinTester
           tap 'Справка'
-          find_ui 'LIFE RPG Native · 0.4.7'
+          find_ui 'LIFE RPG Native · 0.4.8'
           tap 'Назад'
           tap 'Характеристики'
+          tap 'Приблизить'
+          tap 'Шкала 0–100'
           tap 'Сила'
           find_ui 'Силовая тренировка'
           tap 'Назад'
@@ -97,6 +99,7 @@ jobs:
           tap 'Задания'
           tap 'Экранное время'
           find_ui 'Доступ к статистике не выдан'
+          tap 'Данные Android'
           tap 'Если переключатель серый'
           tap 'Сведения о приложении'
           find_ui 'com.android.settings'
@@ -115,6 +118,7 @@ jobs:
           adb shell am start -W -n "$component"
           find_ui 'Вручную 1 ч'
           tap 'Экранное время'
+          tap 'Данные Android'
           tap 'Доступ к статистике Android'
           find_ui 'com.android.settings'
           # Only simulate a system grant and revocation on this disposable emulator.
@@ -150,7 +154,14 @@ jobs:
           tap 'Начать тренировку'
           find_ui "Разминка · 1/16"
           find_ui "Силуэт · Ходьба на месте"
-          find_ui 'Запустить таймер подхода'
+          tap 'Запустить таймер подхода'
+          adb shell settings put system accelerometer_rotation 0
+          for rotation in 1 0; do
+            adb shell settings put system user_rotation "$rotation"
+            sleep 2
+            find_ui 'Разминка · 1/16'
+          done
+          tap 'Сбросить таймер подхода'
           tap 'Техника и мышцы'
           tap 'Назад'
           tap 'Продолжить позже'

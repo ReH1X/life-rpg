@@ -116,6 +116,23 @@ fun main() {
         }
     }
     check(total==260)
+    val load=Obj().put("rowKg",6).put("bridgeKg",3)
+    val first=home.arr("rows").getJSONObject(0).arr("items")
+    val revisedDay=(3 until first.length()).map{revised(home.arr("items").getJSONObject(first.getInt(it)),false,load)}
+    check(revisedDay.all{it.n("rest")<=45})
+    check(revisedDay.take(2).all{it.n("sets")==3 && it.n("reps")==10})
+    check(revisedDay[2].n("reps")==8 && "6 кг" in revisedDay[2].s("name"))
+    check(revisedDay[3].n("reps")==10 && "3 кг" in revisedDay[3].s("name"))
+    check(revisedDay[4].n("reps")==15 && revisedDay[5].n("seconds")==30)
+    check(revisedDay[6].n("reps")==10 && revisedDay[7].n("sets")==4 && revisedDay[7].n("seconds")==20)
+    home.arr("items").rows().forEach{x->
+        for(light in listOf(false,true)){
+            val y=revised(x,light,load)
+            check(y.n("rest") in 0..45 && y.n("sets")>0)
+            check(y.s("move")==x.s("move"))
+        }
+    }
+    println("OK: load, sides, rests and light variants")
     val menu=Arr(asset("menu.json").decodeToString())
     check(menu.length()==12)
     repeat(menu.length()){i->

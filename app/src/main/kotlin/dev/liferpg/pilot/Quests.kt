@@ -33,12 +33,13 @@ fun MainActivity.questText(name:String,value:String){
     box{text(value)}
 }
 
-private fun MainActivity.libraryRow(name:String,note:String,action:()->Unit){
+fun MainActivity.libraryRow(name:String,note:String,action:()->Unit){
     val host=LinearLayout(this)
     val tile=row()
     tile.minimumHeight=dp(58)
     tile.setPadding(dp(14),dp(11),dp(12),dp(11))
-    tile.put(words(name,16,ink,true),stretch=true)
+    tile.put(craft(name),dp(36),dp(36))
+    tile.put(words(name,16,ink,true),stretch=true,left=dp(6))
     if(note.isNotBlank())tile.put(pill(note),left=dp(8))
     tile.put(arrow(),dp(16),dp(16),left=dp(6))
     touch(tile,surface,action=action)
@@ -47,14 +48,13 @@ private fun MainActivity.libraryRow(name:String,note:String,action:()->Unit){
 }
 
 fun MainActivity.skills(){
-    title("Навыки")
+    topBar("Навыки"){go(true){questText("Курсы","Вверху курсы с сохранённым прогрессом. Открой новый курс, чтобы добавить его в свой план.")}}
     for((k,pack) in store.packs){
         val qs=pack.quests()
         val done=qs.count{store.state(k).b("done:"+it.s("id"))}
         libraryRow(pack.s("title"),"$done / ${qs.size}"){openCourse(k)}
     }
-    button("Импортировать .lrskill"){pick{previewSkill(skill(it))}}
-    head("Каталог")
+
     if(CHESS !in store.packs)libraryRow("Шахматы",""){
         previewSkill(skill(assets.open("chess.lrskill").use{it.readBytes()}))
     }
@@ -62,7 +62,8 @@ fun MainActivity.skills(){
         previewSkill(skill(assets.open("bookcraft.lrskill").use{it.readBytes()}))
     }
     for(pack in Arr(raw("catalog.json")).rows())if(pack.s("id") !in store.packs)
-        libraryRow(pack.s("title"),""){previewSkill(pack)}
+        libraryRow(pack.s("title"),"0 / ${pack.quests().size}"){previewSkill(pack)}
+    button("Импортировать .lrskill"){pick{previewSkill(skill(it))}}
 }
 
 private class Group(val key:String,val row:View,val chevron:View,val list:LinearLayout,val quests:List<Obj>)
