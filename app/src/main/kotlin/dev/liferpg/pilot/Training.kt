@@ -293,9 +293,26 @@ fun MainActivity.sessionScreen(){
     questBar(if(x.b("warm"))"Разминка · ${i+1}/${all.count{it.b("warm")}}" else "Этап ${i+1} из ${all.size}"){go(true){questText(row.s("title"),row.s("note").ifBlank{plan.s("title")})}}
     barLine(i,all.size);space(8)
     panel{
-        head(if(rest)"Отдых" else x.s("name").substringBefore(" · "))
-        val cue=if(rest)"Далее · "+x.s("name") else x.s("name").substringAfter(" · ","")
-        if(cue.isNotBlank())text(cue)
+        if(!rest && plan.built && x.s("move")=="Присед к стулу"){
+            val line=this@sessionScreen.row()
+            val copy=android.widget.LinearLayout(this).apply{orientation=android.widget.LinearLayout.VERTICAL}
+            inside(copy){
+                head(x.s("name").substringBefore(" · стул у стены"))
+                text("Стул у стены. Отведи таз назад. За 2–3 с коснись сиденья и встань. Стопы на полу.",15)
+            }
+            line.put(copy,stretch=true)
+            val pose=symbol("chair_squat").apply{
+                importantForAccessibility=android.view.View.IMPORTANT_FOR_ACCESSIBILITY_YES
+                contentDescription="Вид сбоку. Таз касается края стула, руки вытянуты вперёд."
+            }
+            val side=dp(if(resources.configuration.screenWidthDp<350)72 else 88)
+            line.put(pose,side,side,left=dp(8))
+            attach(line,-2)
+        }else{
+            head(if(rest)"Отдых" else x.s("name").substringBefore(" · "))
+            val cue=if(rest)"Далее · "+x.s("name") else x.s("name").substringAfter(" · ","")
+            if(cue.isNotBlank())text(cue)
+        }
         val ordinal=1+all.subList(0,i).asReversed().takeWhile{it===x}.size
         head("Подход $ordinal из ${x.n("sets")} · "+goal(x))
         fun setTimer(value:Long){if(x.b("warm"))day.put("warm20",true);day.put("end",value).put("rest",false);store.save();render()}

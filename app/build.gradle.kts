@@ -9,8 +9,8 @@ android {
         applicationId = "dev.liferpg.block.python.focus"
         minSdk = 26
         targetSdk = 34
-        versionCode = 32
-        versionName = "0.4.5"
+        versionCode = 33
+        versionName = "0.4.6"
     }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
