@@ -189,7 +189,7 @@ fun MainActivity.refreshUsage(){
     }
 }
 
-private const val MANUAL="manual_screen_minutes"
+const val MANUAL="manual_screen_minutes"
 fun usageSummary(total:Int,bonus:Int,reading:ScreenReading,manual:Int?):String{
     val used=reading.used?:manual
     val source=if(reading.used!=null)"На экране" else "Вручную"
@@ -202,6 +202,7 @@ fun usageSummary(total:Int,bonus:Int,reading:ScreenReading,manual:Int?):String{
 }
 fun MainActivity.updateUsage(){
     val bonus=store.rewards().size
+    updateDashboard?.invoke()
     usage?.text=usageSummary(store.base+bonus*60,bonus,screenReading,day.optInt(MANUAL,-1).takeIf{it in 0..1440})
 }
 

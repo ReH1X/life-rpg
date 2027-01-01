@@ -25,6 +25,19 @@ fun duration(n:Int) = if(n<60) "$n мин" else "${n/60} ч ${n%60} мин"
 const val CHESS = "life.skills.chess"
 const val BOOK = "life.crafts.bookcraft"
 
+const val SKILLS_PER_DAY=2
+fun selectForDay(current:List<String>,id:String):List<String>{
+    if(id in current)return current
+    require(current.size<SKILLS_PER_DAY){"На сегодня уже выбрано два навыка"}
+    return current+id
+}
+fun migrateSelection(day:Obj,legacy:List<String>,eligible:(String)->Boolean){
+    if(day.has("selected"))return
+    val earned=day.optJSONObject("screen_skills")?.keysList().orEmpty()
+    val ids=(earned+legacy).distinct().filter(eligible).take(SKILLS_PER_DAY)
+    day.put("selected",Arr(ids))
+}
+
 class Store(val ctx:Context){
     // Retain the Python edition's SQLite file, keys and unknown fields.
     private val db = SQLiteDatabase.openOrCreateDatabase(ctx.filesDir.resolve("python.db"), null)
@@ -35,7 +48,7 @@ class Store(val ctx:Context){
     val home by lazy { Obj(ctx.raw("home.json")) }
     val atlas by lazy { Obj(ctx.raw("atlas.json")) }
     val plan get() = profile.optJSONObject("block")
-    val pins get() = profile.arr("pins").ids()
+    val pins get() = day.arr("selected").ids()
     val read get() = day.obj("books").let { books -> books.keysList().sumOf { books.n(it) } }
     val goals get() = day.arr("goals")
     val base get() = profile.optInt("screen_base",180)
@@ -60,7 +73,18 @@ class Store(val ctx:Context){
             !s.b("done:"+it.s("id")) && it.arr("after").ids().all { id->s.b("done:"+id) }
         }
     }
-    fun daily()=pins.filter { it in packs && state(it).b("active") && next(it)!=null }
+    fun select(k:String){
+        require(k in packs && next(k)!=null){"Курс уже пройден"}
+        val chosen=selectForDay(pins,k)
+        state(k).put("active",true)
+        day.put("selected",Arr(chosen))
+        save()
+    }
+    fun started(k:String)=state(k).n("day:$date")>0 || day.optJSONObject("screen_skills")?.has(k)==true
+    fun removeSelection(k:String){
+        require(!started(k)){"Занятие уже записано"}
+        day.put("selected",Arr(pins-k))
+    }
     fun rollover(){
         date=today()
         val days=profile.obj("days")
@@ -70,6 +94,11 @@ class Store(val ctx:Context){
             days.put(date,Obj("""{"books":{},"meals":[],"steps":0,"source":"","complete":false}""").put("goals",goals))
         }
         day=days.obj(date)
+        // Migrate old permanent pins once. Further days start with two free places.
+        migrateSelection(day,profile.optJSONArray("pins")?.ids().orEmpty()){
+            it in packs && state(it).b("active") && next(it)!=null
+        }
+        profile.remove("pins")
         val start=profile.s("year_start")
         if(start.isNotEmpty() && start<=date) activate(year(start))
         val p=plan
@@ -91,11 +120,11 @@ class Store(val ctx:Context){
     }
     fun save(){
         val skills=day.optJSONObject("screen_skills")?:Obj()
-        for(k in pins) if(k in packs && state(k).b("active") && state(k).n("day:$date")>=60)
+        for(k in pins) if(skills.length()<SKILLS_PER_DAY && state(k).n("day:$date")>=60)
             skills.put(k,packs.getValue(k).s("title"))
         day.put("screen_skills",skills)
         day.put("complete",read>=goals.getInt(0) && day.n("steps")>=goals.getInt(1) &&
-            (day.b("sick") || day.b("workout") || session().isEmpty()) && daily().all{state(it).n("day:$date")>=60})
+            (day.b("sick") || day.b("workout") || session().isEmpty()) && pins.all{state(it).n("day:$date")>=60 || next(it)==null})
         write("profile",profile)
         ctx.getSharedPreferences("focus",0).edit().putInt("base",base).putString("day",date)
             .putInt("bonus",60*rewards().size).apply()

@@ -125,18 +125,37 @@ fun MainActivity.previewSkill(pack:Obj){
             hint(pack.s("author")+" · "+pack.s("version"))
             text(pack.s("description"))
             head("План · "+duration(pack.quests().planned()))
-            button("Добавить навык",true){
+            val k=pack.s("id")
+            val update=k in store.packs
+            val full=store.pins.size>=SKILLS_PER_DAY
+            if(!update && full)hint("На сегодня выбрано 2 из 2")
+            button(when{update->"Обновить курс";full->"Сохранить в библиотеку";else->"Добавить навык"},true){
                 store.install(pack)
-                root(2);go{course(pack.s("id"))}
+                if(!update && !full){store.select(k);root(0)}
+                else{root(2);go{course(k)}}
             }
         }
         syllabus(pack,null)
     }
 }
-fun MainActivity.pin(k:String){
-    val pins=store.pins.toMutableList()
-    if(!pins.remove(k))pins.add(k)
-    p.put("pins",Arr(pins));changed()
+fun MainActivity.chooseSkill(){
+    title("Добавить навык")
+    val saved=store.packs.filterKeys{it !in store.pins && store.next(it)!=null}
+    if(saved.isNotEmpty()){
+        head("Мои курсы")
+        for((k,pack) in saved)button(pack.s("title")){store.select(k);root(0)}
+    }
+    head("Каталог")
+    fun add(pack:Obj){
+        store.install(pack)
+        store.select(pack.s("id"))
+        root(0)
+    }
+    if(CHESS !in store.packs)button("Шахматы"){add(skill(assets.open("chess.lrskill").use{it.readBytes()}))}
+    if(BOOK !in store.packs)button("Книжное ремесло"){add(skill(assets.open("bookcraft.lrskill").use{it.readBytes()}))}
+    for(pack in Arr(raw("catalog.json")).rows())if(pack.s("id") !in store.packs)
+        button(pack.s("title")){add(pack)}
+    button("Импортировать .lrskill"){pick{previewSkill(skill(it))}}
 }
 fun MainActivity.syllabus(pack:Obj,s:Obj?){
     head("Подкурсы")
@@ -175,15 +194,21 @@ fun MainActivity.course(k:String){
     val q=store.next(k)
     title(pack.s("title"))
     hint("План · ${duration(pack.quests().planned())}    Записано · ${duration(pack.quests().actual(s))}")
+    val pinned=k in store.pins
+    if(q!=null && !pinned){
+        if(store.pins.size<SKILLS_PER_DAY)button("Добавить на сегодня",true){store.select(k);root(0)}
+        else hint("На сегодня выбрано 2 из 2")
+    }
+    if(pinned && !store.started(k))button("Убрать из плана на сегодня"){
+        store.removeSelection(k);store.save();root(0)
+    }
     if(q==null)head("✓ Курс освоен")
     else if(!s.b("active")){
         button("Начать курс",true){s.put("active",true);changed()}
         text(pack.s("description"))
     }else{
         val date="day:"+store.date
-        val pinned=k in store.pins
         meter(s.n(date),if(pinned)60 else pack.n("goal"),"мин сегодня")
-        button(if(pinned)"Открепить" else "Закрепить на сегодня и следующие дни"){pin(k)}
         box{
             hint(pack.obj("nodes").obj(q.s("node")).s("title"))
             quest(pack,q,s)
@@ -199,7 +224,10 @@ fun MainActivity.course(k:String){
             button("Записать время",true){log(false)}
             button("Завершить квест"){log(true)}
         }
-        button("Приостановить навык"){s.put("active",false);changed()}
+        button("Приостановить навык"){
+            if(pinned && !store.started(k))store.removeSelection(k)
+            s.put("active",false);changed()
+        }
     }
     button("Материалы"){go{
         title("Материалы")

@@ -3,15 +3,9 @@ package dev.liferpg.pilot
 import java.time.LocalDate
 import kotlin.math.*
 
-fun MainActivity.todayPage(){
-    title("Сегодня")
+fun MainActivity.readingPage(){
+    title("Чтение")
     box{
-        head("Экранное время")
-        usage=text("");updateUsage()
-        button("Лимит и бонусы  ›"){go{focus()}}
-    }
-    box{
-        head("Чтение")
         meter(store.read,store.goals.getInt(0),"мин")
         val books=day.obj("books")
         fun edit(key:String?){
@@ -34,36 +28,26 @@ fun MainActivity.todayPage(){
         books.keysList().forEach{k->button("$k · ${books.n(k)} мин"){edit(k)}}
         button("Добавить книгу"){edit(null)}
     }
+}
+fun MainActivity.walkingPage(){
+    title("Ходьба")
     box{
         healthSteps=head("Шаги · ${day.n("steps")} / ${store.goals.getInt(1)}")
         if(day.s("source")=="estimate")hint("Оценка по тренировке")
         if(!hasSteps()){
             val n=input("Итог с шагомера",day.n("steps").toString())
-            button("Сохранить шаги"){require(!hasSteps());day.put("steps",n.num()).put("source","manual");changed()}
+            button("Сохранить шаги"){require(!hasSteps());day.put("steps",n.num()).put("source","manual");store.save();back()}
         }
         button("Health Connect  ›"){go{health()}}
     }
-    for(k in store.daily())box{
-        head(store.packs.getValue(k).s("title"))
-        meter(store.state(k).n("day:"+store.date),60,"мин")
-        button(store.next(k)!!.s("title")){go{course(k)}}
-        button("Поднять выше ↑"){
-            val pins=store.pins.toMutableList()
-            val i=pins.indexOf(k)
-            if(i>0){pins.removeAt(i);pins.add(i-1,k);p.put("pins",Arr(pins));changed()}
-        }
-        button("Открепить"){pin(k)}
-    }
-    button("＋  Добавить умение"){root(2)}
-    button("Дневные цели"){
-        go{
-            title("Дневные цели")
-            box{
-                val read=input("Чтение, мин",store.goals.getString(0))
-                val steps=input("Шаги",store.goals.getString(1))
-                button("Сохранить",true){day.put("goals",Arr().put(read.num(1440,1)).put(steps.num(min=1)));store.save();back()}
-            }
-        }
+}
+
+fun MainActivity.dailyGoals(){
+    title("Дневные цели")
+    box{
+        val steps=input("Шаги",store.goals.getString(1))
+        val read=input("Чтение, мин",store.goals.getString(0))
+        button("Сохранить",true){day.put("goals",Arr().put(read.num(1440,1)).put(steps.num(min=1)));store.save();back()}
     }
 }
 

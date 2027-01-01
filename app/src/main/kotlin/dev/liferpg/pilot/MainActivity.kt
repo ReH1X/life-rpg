@@ -21,6 +21,9 @@ class MainActivity: Activity(){
     private lateinit var parent:LinearLayout
     private lateinit var scroll:ScrollView
     private var color= listOf<Int>()
+    val surface get()=color[0]
+    val muted get()=color[3]
+    var updateDashboard:(()->Unit)?=null
     val accent get()=color[4]
     val ink get()=color[1]
     var counter:TextView?=null
@@ -100,6 +103,11 @@ class MainActivity: Activity(){
         val v=ImageView(this);v.setImageResource(id);v.setBackgroundColor(Color.rgb(16,36,44))
         parent.addView(v,-1,dp(275))
     }
+    fun clickCard(v:View,action:()->Unit){
+        val token=revision
+        v.isFocusable=true
+        v.setOnClickListener{if(token==revision)runAction(action)}
+    }
     fun attach(v:View,height:Int){parent.addView(v,-1,height)}
     fun go(page:Page){stack.add(page);render()}
     fun root(i:Int){tab=i;stack.clear();render()}
@@ -108,7 +116,7 @@ class MainActivity: Activity(){
     fun changed(){store.save();render(true)}
     fun render(keep:Boolean=false){
         val y=if(keep && ::scroll.isInitialized)scroll.scrollY else 0
-        revision++;healthSteps=null;usage=null;counter=null;tick=null
+        revision++;updateDashboard=null;healthSteps=null;usage=null;counter=null;tick=null
         window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         color=palettes[p.n("theme").coerceIn(0,5)].split(" ").map{Color.parseColor("#$it")}
         val wrap=LinearLayout(this).apply{orientation=LinearLayout.VERTICAL;setBackgroundColor(color[2])}
@@ -117,7 +125,7 @@ class MainActivity: Activity(){
         wrap.addView(scroll,LinearLayout.LayoutParams(-1,0,1f))
         window.statusBarColor=color[2];window.navigationBarColor=color[0]
         window.decorView.systemUiVisibility=if(p.n("theme") in 1..3)0 else View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR or View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR
-        text("L I F E   R P G     /     "+store.date+"   МСК",12,accent,true)
+        if(tab!=0 || stack.isNotEmpty() || p.s("name").isBlank())text("L I F E   R P G     /     "+store.date+"   МСК",12,accent,true)
         if(p.s("name").isBlank()){
             title("Начало пути")
             box{
