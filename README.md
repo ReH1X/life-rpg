@@ -1,10 +1,10 @@
 # LIFE RPG
 
-## LIFE RPG Native 0.4.0 · Kotlin
+## LIFE RPG Native 0.4.1 · Kotlin
 
-[Скачать APK](https://github.com/ReH1X/life-rpg/releases/download/v0.4.0/LifeRPG-0.4.0.apk) · [Релиз](https://github.com/ReH1X/life-rpg/releases/tag/v0.4.0) · [Код и инструкция в ветке kotlin](https://github.com/ReH1X/life-rpg/tree/kotlin#readme)
+[Скачать APK](https://github.com/ReH1X/life-rpg/releases/download/v0.4.1/LifeRPG-0.4.1.apk) · [Релиз](https://github.com/ReH1X/life-rpg/releases/tag/v0.4.1) · [Код и инструкция в ветке kotlin](https://github.com/ReH1X/life-rpg/tree/kotlin#readme)
 
-Это продолжение **Focus python.5** для Android 8+. Интерфейс, обработка данных SQLite, квесты, тренировки и системные интеграции написаны на Kotlin. Устанавливайте поверх Focus python.5, сохранив приложение и его данные. [Проверка обновления на Android 14](https://github.com/ReH1X/life-rpg/actions/runs/52576637003) прошла успешно.
+Установи APK поверх **LIFE RPG Native 0.4.0** или Focus python.5, сохранив приложение и его данные. В 0.4.1 обновлена настройка экранного времени. Если переключатель Android серый, открой **Задания → Лимит и бонусы → Если переключатель серый**. Там доступны переход в карточку приложения и ручной ввод за день. [Как настроить доступ](https://github.com/ReH1X/life-rpg/blob/kotlin/docs/RELEASE-0.4.1.md) · [Проверка обновления](https://github.com/ReH1X/life-rpg/actions/runs/53117876842)
 
 First Steps из ветки main и Minsk используют другие пакеты. Прогресс между ними и Native автоматически не переносится. Ниже описана версия из ветки main.
 
