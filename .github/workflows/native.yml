@@ -45,7 +45,7 @@ jobs:
           find_ui() {
             local label="$1" node
             for i in {1..5}; do
-              sleep 0.4
+              sleep 0.15
               adb shell uiautomator dump /sdcard/screen.xml >/dev/null || continue
               adb exec-out cat /sdcard/screen.xml | sed 's/<node /\n/g' > /tmp/view
               node=$(grep -F "$label" /tmp/view | head -1 || true)
@@ -56,7 +56,7 @@ jobs:
                 return 0
               fi
             done
-            grep -o 'text="[^"]*"' /tmp/view | head -60 || true
+            grep -o 'text="[^"]\+"' /tmp/view | head -60 || true
             echo "Missing $label"
             exit 1
           }
@@ -241,6 +241,7 @@ jobs:
           tap 'Убрать запись'
           find_ui 'Сегодня записей нет'
           tap 'Назад'
+          tap 'Завтрак'
           tap 'Обед'
           find_ui 'Индейка по-строгановски с рисом'
           if grep -Fq 'Омлет с сыром' /tmp/view; then exit 1; fi
