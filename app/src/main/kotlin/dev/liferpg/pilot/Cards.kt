@@ -8,8 +8,8 @@ import android.view.Gravity
 import android.view.View
 import android.widget.*
 
-internal val MainActivity.green get()=Color.parseColor(if(p.n("theme") in 1..3)"#7CE2B5" else "#176448")
-internal val MainActivity.questFill get()=mix(surface,green,if(p.n("theme") in 1..3).145f else .115f)
+internal val MainActivity.green get()=if(p.n("theme") in 6..7)accent else Color.parseColor(if(isDarkTheme)"#7CE2B5" else "#176448")
+internal val MainActivity.questFill get()=mix(surface,green,if(isDarkTheme).145f else .115f)
 internal fun MainActivity.row()=LinearLayout(this).also{it.gravity=Gravity.CENTER_VERTICAL}
 internal fun LinearLayout.put(v:View,w:Int=-2,h:Int=-2,stretch:Boolean=false,left:Int=0,top:Int=0){
     addView(v,LinearLayout.LayoutParams(if(stretch)0 else w,h,if(stretch)1f else 0f).apply{

@@ -37,10 +37,12 @@ class MainActivity: Activity(){
     var usageRequest=0
     var readId=0
     var request:((ByteArray)->Unit)?=null
-    val themes=listOf("Песок","Хвойный лес","Полночь","Аметист","Фарфор","Классика")
+    val themes=listOf("Песок","Хвойный лес","Полночь","Аметист","Фарфор","Классика","Тёмный песок","Розовый кварц")
     private val palettes=listOf("FFFCF6 302821 F6F1E8 6B5C4E 984718","172927 ECFFF8 0D1918 ADCBC2 65E4B4",
         "171E30 F1F4FF 0D111F B2BBD3 8CB8FF","251937 FFF6FF 170F24 CEBDD9 CB9DFF",
-        "FFFFFF 162339 F0F4FA 52617A 214FBD","FFFFFF 173D35 F3F4ED 52675F 17624E")
+        "FFFFFF 162339 F0F4FA 52617A 214FBD","FFFFFF 173D35 F3F4ED 52675F 17624E",
+        "332921 FFF0D9 211A15 D0BDA7 F2B978","FFFCFE 422239 FBEAF2 79556C A12F69")
+    val isDarkTheme get()=p.n("theme") in 1..3 || p.n("theme")==6
     private val tabs=listOf("Задания","Спорт","Навыки","Питание","Профиль")
     private val pages=listOf<Page>({todayPage()},{sport()},{skills()},{food()},{profile()})
     private var revision=0
@@ -64,7 +66,7 @@ class MainActivity: Activity(){
     fun hint(t:String)=text(t,14,color[3])
     fun button(t:String,primary:Boolean=false,action:()->Unit){
         val token=revision
-        val v=text(t,16,if(primary) if(p.n("theme") in 1..3)Color.rgb(16,26,31) else Color.WHITE else accent,true)
+        val v=text(t,16,if(primary) if(isDarkTheme)Color.rgb(16,26,31) else Color.WHITE else accent,true)
         v.gravity=if(primary)Gravity.CENTER else Gravity.CENTER_VERTICAL
         v.minHeight=dp(48);v.setPadding(dp(8),dp(10),dp(8),dp(10))
         if(primary)v.background=bg(accent,12)
@@ -142,7 +144,7 @@ class MainActivity: Activity(){
         val y=if(keep && ::scroll.isInitialized)scroll.scrollY else if(simple)route!!.y else 0
         revision++;updateDashboard=null;healthSteps=null;usage=null;counter=null;tick=null
         window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
-        color=palettes[p.n("theme").coerceIn(0,5)].split(" ").map{Color.parseColor("#$it")}
+        color=palettes[p.n("theme").coerceIn(0,palettes.lastIndex)].split(" ").map{Color.parseColor("#$it")}
         val wrap=LinearLayout(this).apply{orientation=LinearLayout.VERTICAL;setBackgroundColor(color[2])}
         val dashboard=tab==0 && stack.isEmpty() && p.s("name").isNotBlank()
         val compact=dashboard && resources.configuration.screenHeightDp<=680
@@ -150,7 +152,7 @@ class MainActivity: Activity(){
         scroll=ScrollView(this).apply{addView(this@MainActivity.parent,-1,-2)}
         wrap.addView(scroll,LinearLayout.LayoutParams(-1,0,1f))
         window.statusBarColor=color[2];window.navigationBarColor=color[0]
-        window.decorView.systemUiVisibility=if(p.n("theme") in 1..3)0 else View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR or View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR
+        window.decorView.systemUiVisibility=if(isDarkTheme)0 else View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR or View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR
         if(!simple && route!=null)text("L I F E   R P G     /     "+store.date+"   МСК",12,accent,true)
         if(p.s("name").isBlank()){
             title("Начало пути")

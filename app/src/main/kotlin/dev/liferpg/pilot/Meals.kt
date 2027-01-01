@@ -13,7 +13,7 @@ private val short=listOf("ккал","Б","Ж","У")
 private val icons=listOf("ui_fire","ui_protein","ui_fat","ui_carb")
 private val dayColors=listOf("#AE481A","#2262A2","#91600B","#217050")
 private val nightColors=listOf("#FFAA74","#8DC8FF","#F0C46A","#77E1AD")
-private fun MainActivity.tone(i:Int)=Color.parseColor((if(p.n("theme") in 1..3)nightColors else dayColors)[i])
+private fun MainActivity.tone(i:Int)=Color.parseColor((if(isDarkTheme)nightColors else dayColors)[i])
 fun mealTotal(meals:Arr,i:Int)=(0 until meals.length()).sumOf{meals.getJSONArray(it).getDouble(3+i)}.roundToInt()
 fun serving(r:Arr,value:String):Arr{
     val v=value.trim().replace(',','.')

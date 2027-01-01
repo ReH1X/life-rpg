@@ -3,6 +3,8 @@ package dev.liferpg.pilot
 import android.graphics.*
 import android.view.View
 import android.view.Gravity
+import android.widget.*
+import android.app.Dialog
 import kotlin.math.*
 
 fun MainActivity.craft(name:String,tint:Int=accent):View{
@@ -30,7 +32,7 @@ fun MainActivity.craft(name:String,tint:Int=accent):View{
 }
 fun MainActivity.radar(values:List<Int>){
     val v=object:View(this){
-        var zoom=false
+        var zoom=values.max() in 1..10
         val paint=Paint(Paint.ANTI_ALIAS_FLAG)
         val labels=listOf("Сила","Выносл.","Логика","Память","Внимание","Творч.","Ловкость","Дисц.")
         override fun onDraw(c:Canvas){
@@ -68,7 +70,61 @@ fun MainActivity.radar(values:List<Int>){
         }
     }
     box{
-        attach(v,dp(280))
-        actions("Шкала 0–100" to {v.zoom=false;v.invalidate()},"Приблизить" to {v.zoom=true;v.invalidate()})
+        v.contentDescription="Диаграмма характеристик"
+        attach(v,dp(264))
+        val controls=row()
+        fun scaleLabel()=if(v.zoom)"Шкала 0–${max(5,values.max().coerceAtMost(100))}" else "Шкала 0–100"
+        val scale=words(scaleLabel(),14,accent,true).apply{gravity=Gravity.CENTER}
+        val more=words("Подробнее",15,surface,true).apply{gravity=Gravity.CENTER}
+        fun describe(){scale.contentDescription=if(v.zoom)"Показать шкалу 0–100" else "Приблизить"}
+        describe()
+        touch(scale,mix(surface,accent,.09f),12){
+            v.zoom=!v.zoom;scale.text=scaleLabel();describe();v.invalidate()
+        }
+        touch(more,accent,12){showTraits(values)}
+        controls.put(scale,h=dp(48),stretch=true)
+        controls.put(more,h=dp(48),stretch=true,left=dp(8))
+        attach(controls,-2)
     }
+}
+
+private fun MainActivity.showTraits(values:List<Int>){
+    val tips=listOf("Силовая тренировка +2","Цель шагов и тренировка +1 каждая","Шахматный квест +1","Цель чтения +1","Цель чтения и квест +1 каждый","Книжный квест +2","Книжный квест и силовая тренировка +1 каждый","Обе цели дня, тренировка и квест +1 каждый")
+    val dialog=Dialog(this)
+    dialog.requestWindowFeature(android.view.Window.FEATURE_NO_TITLE)
+    val card=LinearLayout(this).apply{
+        orientation=LinearLayout.VERTICAL
+        background=bg(surface,22)
+        setPadding(dp(16),dp(12),dp(16),dp(12))
+    }
+    val top=row()
+    top.put(words("Характеристики",19,ink,true),stretch=true)
+    val close=words("×",25,accent).apply{gravity=Gravity.CENTER;contentDescription="Закрыть"}
+    touch(close,Color.TRANSPARENT,24){dialog.dismiss()}
+    top.put(close,dp(48),dp(48));card.put(top,-1)
+    val list=LinearLayout(this).apply{orientation=LinearLayout.VERTICAL}
+    var last:android.view.View?=null
+    listOf("Сила","Выносливость","Логика","Память","Внимание","Творчество","Ловкость","Дисциплина").forEachIndexed{i,name->
+        val value=values[i].coerceIn(0,100)
+        val line=row().apply{minimumHeight=dp(48);setPadding(dp(10),0,dp(10),0)}
+        line.put(words(name,15,ink,true),stretch=true)
+        line.put(words("$value / 100",14,accent,true),left=dp(5))
+        val tip=words(tips[i],14,muted).apply{
+            setPadding(dp(10),dp(6),dp(10),dp(10));visibility=View.GONE
+        }
+        touch(line,mix(surface,accent,.075f),11){
+            val expand=tip.visibility!=View.VISIBLE
+            last?.visibility=View.GONE
+            if(expand){tip.visibility=View.VISIBLE;last=tip}
+        }
+        list.put(line,-1,top=dp(4));list.put(tip,-1)
+    }
+    card.put(ScrollView(this).apply{addView(list,-1,-2)},-1)
+    dialog.setContentView(card)
+    dialog.window?.apply{
+        setBackgroundDrawable(android.graphics.drawable.ColorDrawable(Color.TRANSPARENT))
+        setLayout(min(dp(440),resources.displayMetrics.widthPixels-dp(32)), -2)
+        setDimAmount(.46f)
+    }
+    dialog.show()
 }

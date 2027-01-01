@@ -119,18 +119,7 @@ fun MainActivity.profile(){
         }
         attach(strip,-2)
     }
-    menuRow("Характеристики","ui_chart"){
-        go(true){
-            questBar("Характеристики")
-            radar(values)
-            val tips=listOf("Силовая тренировка +2","Цель шагов и тренировка +1 каждая","Шахматный квест +1","Цель чтения +1","Цель чтения и квест +1 каждый","Книжный квест +2","Книжный квест и силовая тренировка +1 каждый","Обе цели дня, тренировка и квест +1 каждый")
-            val list=Sections(this)
-            listOf("Сила","Выносливость","Логика","Память","Внимание","Творчество","Ловкость","Дисциплина").forEachIndexed{i,name->
-                val n=values[i].coerceAtMost(100)
-                list.add(name,badge="$n / 100"){panel{barLine(n,100);space(6);text(tips[i],15)}}
-            }
-        }
-    }
+    radar(values)
     menuRow("Достижения","ui_trophy"){
         go(true){
             questBar("Достижения")

@@ -42,7 +42,7 @@ internal class Track(a:MainActivity,val tint:Int,val rail:Int):View(a){
 }
 
 fun MainActivity.todayPage(){
-    val dark=p.n("theme") in 1..3
+    val dark=isDarkTheme
     val gold=Color.parseColor(if(dark)"#F1C677" else "#96601C")
     val narrow=resources.configuration.screenWidthDp<355 || resources.configuration.fontScale>1.18f
     val compact=resources.configuration.screenHeightDp<=680

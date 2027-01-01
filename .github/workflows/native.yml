@@ -61,31 +61,42 @@ jobs:
             exit 1
           }
           tap() { find_ui "$1"; adb shell input tap "$X" "$Y"; }
-          adb install releases/LifeRPG-0.4.7.apk
+          adb install releases/LifeRPG-0.4.8.apk
           adb shell am start -W -n "$component"
           tap android.widget.EditText
           adb shell input text KotlinTester
           tap 'Открыть задания на сегодня'
           find_ui 'Экранное время'
           adb shell am force-stop "$pkg"
-          adb install -r releases/LifeRPG-0.4.8.apk
+          adb install -r releases/LifeRPG-0.4.9.apk
           adb shell am start -W -n "$component"
           find_ui 'Экранное время'
           tap 'Профиль'
           find_ui KotlinTester
           tap 'Справка'
-          find_ui 'LIFE RPG Native · 0.4.8'
+          find_ui 'LIFE RPG Native · 0.4.9'
           tap 'Назад'
-          tap 'Характеристики'
+          find_ui 'Диаграмма характеристик'
           tap 'Приблизить'
-          tap 'Шкала 0–100'
+          tap 'Показать шкалу'
+          tap 'Темы приложения'
+          tap 'Тёмный песок'
+          if [[ "${{ matrix.api }}" == 36 ]]; then tap 'Розовый кварц'; fi
+          tap 'Назад'
+          find_ui 'Подробнее'
+          adb exec-out screencap -p > theme.png
+          tap 'Подробнее'
+          find_ui 'Дисциплина'
+          for stat in Сила Выносливость Логика Память Внимание Творчество Ловкость Дисциплина; do
+            grep -Fq "$stat" /tmp/view
+          done
+          adb exec-out screencap -p > traits.png
           tap 'Сила'
           find_ui 'Силовая тренировка'
-          tap 'Назад'
-          if [[ "${{ matrix.api }}" == 34 ]]; then
-            tap 'Темы приложения'
-            tap 'Классика'
-          fi
+          tap 'Закрыть'
+          find_ui 'Диаграмма характеристик'
+          tap 'Темы приложения'
+          if [[ "${{ matrix.api }}" == 34 ]]; then tap 'Классика'; else tap 'Хвойный лес'; fi
           tap 'Задания'
           find_ui 'Настроить доступ'
           tap 'Ходьба'
@@ -286,7 +297,7 @@ jobs:
           find_ui 'Омлет с сыром и тостами'
           adb exec-out screencap -p > food.png
           tap 'Профиль'
-          find_ui 'Темы приложения'
+          find_ui 'Диаграмма характеристик'
           adb exec-out screencap -p > profile.png
           adb shell wm density 360
           sleep 2
@@ -312,6 +323,8 @@ jobs:
             sport.png
             food.png
             profile.png
+            theme.png
+            traits.png
           retention-days: 7
       - if: failure()
         run: timeout 10 "$ANDROID_HOME/platform-tools/adb" logcat -b crash -d | tail -100 || true
