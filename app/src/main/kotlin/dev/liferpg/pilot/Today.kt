@@ -152,7 +152,7 @@ fun MainActivity.todayPage(){
         refresh(count)
         return refresh
     }
-    val walk=task("Ходьба","walk",store.goals.getInt(1),day.n("steps")){go{walkingPage()}}
+    val walk=task("Ходьба","walk",store.goals.getInt(1),day.stepTotal()){go(true){questBar("Ходьба");walkingPage()}}
     task("Чтение","book",store.goals.getInt(0),store.read){go{readingPage()}}
     val chosen=store.pins
     for(k in chosen){
@@ -166,7 +166,7 @@ fun MainActivity.todayPage(){
     }
 
     updateDashboard={
-        walk(day.n("steps"))
+        walk(day.stepTotal())
         val bonus=store.rewards().size
         val total=store.base+bonus*60
         val used=screenReading.used?:day.optInt(MANUAL,-1).takeIf{it in 0..1440}

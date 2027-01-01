@@ -49,3 +49,91 @@ fun MainActivity.weights(){
         }
     }
 }
+
+// Seven phase-specific starting doses. One circuit entry represents one round.
+// Timed unilateral moves store the number of pairs, not individual sides.
+private data class Dose(val start:List<Int>,val sets:List<Int>,val increment:Int=1,val cap:Int=25)
+private val mainSets=listOf(3,3,4,3,3,3,2)
+private val supportSets=listOf(2,3,3,2,2,3,2)
+private val two=List(7){2}
+private val one=List(7){1}
+private val programme=mapOf(
+    "Присед к стулу" to Dose(listOf(10,11,7,12,10,9,10),mainSets),
+    "Отжимания на упорах" to Dose(listOf(10,10,6,10,9,8,9),mainSets),
+    "Тяга рюкзака с опорой" to Dose(listOf(8,8,8,8,8,8,8),supportSets,1,10),
+    "Ягодичный мост" to Dose(listOf(10,11,8,12,10,10,10),supportSets),
+    "Подъём на носки у опоры" to Dose(listOf(15,16,12,17,15,14,14),supportSets,2,22),
+    "Полуприсед у стены" to Dose(listOf(30,35,30,40,30,35,25),two,5,50),
+    "Опускание пятки лёжа" to Dose(listOf(10,10,8,10,9,10,8),two,1,13),
+    "Боковая планка на предплечье" to Dose(listOf(20,25,25,30,25,30,20),two,5,40),
+    "Подтягивания" to Dose(listOf(4,4,3,4,4,5,4),mainSets,1,7),
+    "Присед в разножке" to Dose(listOf(7,8,6,9,8,8,7),supportSets),
+    "Жим бутылок лёжа" to Dose(listOf(10,11,8,12,10,10,9),supportSets),
+    "Мост с упором на пятки" to Dose(listOf(8,9,7,10,8,9,8),two),
+    "Разведение рук с лёгкими бутылками" to Dose(listOf(8,10,8,11,9,10,8),two),
+    "Удержание на носках" to Dose(listOf(25,30,25,35,30,35,25),two,5,45),
+    "Подъём на носки сидя" to Dose(listOf(12,14,10,15,12,14,12),two,2,20),
+    "Баланс на одной ноге" to Dose(listOf(30,35,30,35,30,35,25),two,5,45)
+)
+private val rounds=mapOf(
+    "Присед к стулу" to Dose(listOf(9,10,8,9,8,9,8),one),
+    "Отжимания на упорах" to Dose(listOf(7,8,6,7,6,7,6),one),
+    "Тяга рюкзака с опорой" to Dose(List(7){8},one,1,10),
+    "Ягодичный мост" to Dose(listOf(10,11,9,10,9,10,9),one),
+    "Подъём на носки у опоры" to Dose(listOf(12,14,10,12,11,12,10),one,2,20),
+    "Планка на предплечьях" to Dose(listOf(30,35,30,30,25,30,25),one,5,45)
+)
+fun annualDose(x:Obj,week:Int,easy:Boolean,weights:Obj):Obj{
+    if(x.b("warm"))return x
+    val phase=week/8
+    val wave=week%4
+    val deload=wave==3
+    val light=easy || deload
+    val y=revised(x,light,weights)
+    val move=x.s("move")
+    val circuit=x.s("name").startsWith("Круг")
+    val dose=(if(circuit)rounds else programme)[move]?:return y
+    val sides=move=="Боковая планка на предплечье" || move=="Баланс на одной ноге"
+    val timed=x.has("seconds")
+    val key=if(timed)"seconds" else "reps"
+    val base=dose.start[phase]
+    val rise=when{
+        phase==6 && wave==2->0
+        phase<6 && week%8>=4 && dose.cap>10->wave+1
+        else->wave
+    }
+    val count=when{
+        easy->minOf(x.n(key),maxOf(1,base*2/3))
+        deload->maxOf(1,base*4/5)
+        else->minOf(dose.cap,base+rise*dose.increment)
+    }
+    val sets=when{
+        circuit->1
+        easy->1
+        deload->maxOf(1,dose.sets[phase]-1)
+        else->dose.sets[phase]
+    }
+    y.put(key,count).put("sets",sets*(if(sides)2 else 1))
+    if(move=="Опускание пятки лёжа" && !light)y.put("rest",30)
+    if(!circuit && !light && (move=="Подтягивания" || phase==2))y.put("rest",45)
+    if(light && move=="Подъём на носки сидя")y.put("name","$move · без рюкзака, плавно опусти пятки")
+    if(move=="Подтягивания")y.put("name","$move · без рывков. При необходимости помогай ногами или замени тягой с опорой.")
+    return y
+}
+
+fun annualMinutes(items:List<Obj>):Int{
+    val seconds=items.sumOf{x->
+        val both=x.s("move") in listOf("Тяга рюкзака с опорой","Присед в разножке","Опускание пятки лёжа")
+        val tempo=if(x.s("move")=="Опускание пятки лёжа")5 else 4
+        (x.n("seconds")+x.n("reps")*tempo*(if(both)2 else 1)+x.n("rest"))*x.n("sets")
+    }-items.last().n("rest")
+    return (seconds+30)/60
+}
+
+fun weeklySummary(week:Int,original:String):String{
+    val first=listOf("Присед к стулу","Отжимания на упорах","Тяга рюкзака с опорой","Подтягивания","Присед в разножке","Жим бутылок лёжа")
+    return first.joinToString("\n"){move->
+        val item=annualDose(Obj().put("move",move).put("name",move).put("reps",1),week,false,Obj())
+        "$move · ${item.n("sets")} × ${item.n("reps")}"
+    }+"\n\n"+original.lines().drop(1).joinToString("\n")
+}

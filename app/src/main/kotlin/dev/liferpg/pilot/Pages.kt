@@ -30,16 +30,38 @@ fun MainActivity.readingPage(){
     }
 }
 fun MainActivity.walkingPage(){
-    title("Ходьба")
-    box{
-        healthSteps=head("Шаги · ${day.n("steps")} / ${store.goals.getInt(1)}")
-        if(day.s("source")=="estimate")hint("Оценка по тренировке")
-        if(!hasSteps()){
-            val n=input("Итог с шагомера",day.n("steps").toString())
-            button("Сохранить шаги"){require(!hasSteps());day.put("steps",n.num()).put("source","manual");store.save();back()}
-        }
-        button("Health Connect  ›"){go(true){health()}}
+    val extra=day.n("missedSteps")
+    panel{
+        healthSteps=head("Шаги · ${day.stepTotal()} / ${store.goals.getInt(1)}")
+        if(extra>0)hint("Из них вручную · $extra")
+        if(day.s("source")=="estimate")hint("Включена оценка по тренировке")
     }
+    fun edit(replace:Boolean){
+        go(true){
+            questBar(if(replace)"Исправить добавленные" else "Добавить шаги")
+            box{
+                hint(if(replace)"Укажи новый итог пропущенных шагов. Ноль отменит добавку." else
+                    "Введи только шаги, которые не попали в счётчик. Если они позже появятся в Health Connect, исправь добавку.")
+                val field=input("Пропущенные шаги",if(replace)extra.toString() else "")
+                button(if(replace)"Сохранить добавку" else "Засчитать шаги",true){
+                    day.adjustSteps(field.num(min=if(replace)0 else 1),replace)
+                    store.save();back()
+                }
+            }
+        }
+    }
+    button("Добавить шаги",true){edit(false)}
+    if(extra>0)menuRow("Исправить добавленные","ui_journal"){edit(true)}
+    if(!hasSteps())Sections(this).add("Показания шагомера","activity_walk"){
+        box{
+            val n=input("Без добавленных вручную",day.n("steps").toString())
+            button("Сохранить шаги"){
+                require(!hasSteps())
+                day.put("steps",n.num()).put("source","manual");changed()
+            }
+        }
+    }
+    menuRow("Health Connect","glyph2"){go(true){health()}}
 }
 
 fun MainActivity.dailyGoals(){
@@ -59,7 +81,7 @@ fun MainActivity.profile(){
     for(k in days.keysList().sorted().filter{it<=store.date}){
         val d=days.obj(k)
         val n=d.obj("books").let{o->o.keysList().sumOf{o.n(it)}}
-        val w=d.n("steps")
+        val w=d.stepTotal()
         mins+=n;steps+=w;xp+=n+w/250;gold+=n*2+w/125
         val r=n>=d.arr("goals").getInt(0)
         val m=w>=d.arr("goals").getInt(1)

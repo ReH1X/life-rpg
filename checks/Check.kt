@@ -105,6 +105,16 @@ fun main() {
                 check(warm.dropLast(1).all{it.b("chain")} && !warm.last().b("chain"))
                 check(updated.n("minutes")==row.n("minutes")+(if(items.optInt(2)==2)9 else 12))
                 check(warmed(updated)===updated)
+                val skip=if(items.optInt(2)==2)3 else 2
+                val work=(skip until items.length()).map{
+                    annualDose(home.arr("items").getJSONObject(items.getInt(it)),d/7,mode==1,Obj())
+                }
+                check(work.all{it.n("sets")>0 && it.n("seconds")+it.n("reps")>0 && it.n("rest") in 0..45})
+                check(annualMinutes(warm+work) in 21..120)
+                if(mode==0 && d<28 && d%7==0){
+                    check(work.take(2).all{it.n("reps")==listOf(10,11,12,8)[d/7] && it.n("sets")==listOf(3,3,3,2)[d/7]})
+                }
+                if(mode==0 && d%7==2)println("Week ${d/7+1} "+work.take(4).joinToString{"${it.n("sets")}x${it.n("reps")}"})
             }
             if(mode==0 && items.length()>0)total++
             repeat(items.length()){i->
@@ -116,6 +126,15 @@ fun main() {
         }
     }
     check(total==260)
+    repeat(52){check(weeklySummary(it,home.arr("weeks").getJSONArray(it).getString(1)).contains("Подтягивания"))}
+    val walking=Obj().put("steps",12000)
+    walking.adjustSteps(2000,false);walking.adjustSteps(1000,false)
+    check(walking.stepTotal()==15000)
+    val synced=Obj(walking.toString()).put("steps",12500)
+    check(synced.stepTotal()==15500)
+    synced.adjustSteps(500,true);check(synced.stepTotal()==13000)
+    synced.adjustSteps(0,true);check(synced.stepTotal()==12500 && Obj().stepTotal()==0)
+    check(runCatching{synced.adjustSteps(-1,false)}.isFailure)
     val load=Obj().put("rowKg",6).put("bridgeKg",3)
     val first=home.arr("rows").getJSONObject(0).arr("items")
     val revisedDay=(3 until first.length()).map{revised(home.arr("items").getJSONObject(first.getInt(it)),false,load)}

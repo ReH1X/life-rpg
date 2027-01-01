@@ -50,7 +50,7 @@ private class Health(val a:MainActivity,val token:Int,val ready:()->Unit){
         if(a.hasSteps())steps?.let{
             a.day.put("steps",it).put("source","health")
             a.store.save()
-            a.healthSteps?.text="Шаги · $it / "+a.store.goals.getInt(1)
+            a.healthSteps?.text="Шаги · ${a.day.stepTotal()} / "+a.store.goals.getInt(1)
             a.updateUsage()
         }
         ready()

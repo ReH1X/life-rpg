@@ -110,7 +110,7 @@ class Store(val ctx:Context){
     }
     fun rewards()=buildList {
         if(read>=goals.getInt(0)) add("Чтение")
-        if(day.n("steps")>=goals.getInt(1)) add("Шаги")
+        if(day.stepTotal()>=goals.getInt(1)) add("Шаги")
         if(day.b("workout")) add("Тренировка")
         day.optJSONObject("screen_skills")?.let { o->o.keysList().forEach { add(o.s(it)) } }
     }
@@ -123,7 +123,7 @@ class Store(val ctx:Context){
         for(k in pins) if(skills.length()<SKILLS_PER_DAY && state(k).n("day:$date")>=60)
             skills.put(k,packs.getValue(k).s("title"))
         day.put("screen_skills",skills)
-        day.put("complete",read>=goals.getInt(0) && day.n("steps")>=goals.getInt(1) &&
+        day.put("complete",read>=goals.getInt(0) && day.stepTotal()>=goals.getInt(1) &&
             (day.b("sick") || day.b("workout") || session().isEmpty()) && pins.all{state(it).n("day:$date")>=60 || next(it)==null})
         write("profile",profile)
         ctx.getSharedPreferences("focus",0).edit().putInt("base",base).putString("day",date)
@@ -171,6 +171,10 @@ class Store(val ctx:Context){
         val light=lite || source.b("easy") || (i<364 && home.arr("weeks").getJSONArray(i/7).getString(0).contains("Разгруз"))
         val weights=if(!preview && started && d!=null)d else profile
         val old=items(p,row)
+        if(preview || !started || d?.b("annual411")==true){
+            val updated=old.map{annualDose(it,i/7,lite || source.b("easy"),weights)}
+            return row.put("adjusted",Arr(updated)).put("minutes",annualMinutes(updated))
+        }
         val next=old.map{if(it.b("warm"))it else revised(it,light,weights)}
         fun time(xs:List<Obj>)=xs.sumOf{(it.n("seconds")+it.n("reps")*4+it.n("rest"))*it.n("sets")}
         return row.put("adjusted",Arr(next)).put("minutes",maxOf(20,row.n("minutes")+(time(next)-time(old))/60))
@@ -225,4 +229,12 @@ fun cadence(text:String):Int{
         }
         else->0
     }
+}
+
+// Health Connect replaces only the measured count, never the missing-distance entry.
+fun Obj.stepTotal()=n("steps")+n("missedSteps")
+fun Obj.adjustSteps(amount:Int,replace:Boolean){
+    val next=if(replace)amount else n("missedSteps")+amount
+    require(amount>=0 && next in 0..999999){"Проверь число шагов"}
+    put("missedSteps",next)
 }

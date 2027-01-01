@@ -184,7 +184,7 @@ private fun MainActivity.report(plan:Obj,k:Int,preview:Boolean,selected:String?=
             show
         }
         weeks.add("Неделя ${w+1}",badge=level?.getString(0).orEmpty()){
-            if(level!=null)button("Подробнее"){go(true){questText("Неделя ${w+1}",level.getString(1).lines().filterNot{it.startsWith("Присед и отжимания")}.joinToString("\n"))}}
+            if(level!=null)button("Подробнее"){go(true){questText("Неделя ${w+1}",weeklySummary(w,level.getString(1)))}}
             days.forEach{it()}
         }
     }
@@ -285,7 +285,7 @@ fun MainActivity.sessionScreen(){
     window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
     val plan=store.plan!!
     if(plan.built && day.n("done")==0 && day.optLong("end")==0L){
-        day.put("load48",true).put("rowKg",p.optInt("rowKg",4)).put("bridgeKg",p.optInt("bridgeKg",2))
+        day.put("annual411",true).put("load48",true).put("rowKg",p.optInt("rowKg",4)).put("bridgeKg",p.optInt("bridgeKg",2))
         store.save()
     }
     val all=store.session()
@@ -334,6 +334,7 @@ fun MainActivity.sessionScreen(){
             hint("Пара ${(ordinal+1)/2} из ${x.n("sets")/2}")
         }else{
             head("Подход $ordinal из ${x.n("sets")} · "+goal(x))
+            if(key=="Баланс на одной ноге")hint(if(ordinal%2==1)"На левой ноге" else "На правой ноге")
             if(key=="Передняя поверхность бедра")hint(if(ordinal%2==1)"Левая нога сзади" else "Правая нога сзади")
             if(key=="Грудные мышцы")hint(if(ordinal%2==1)"Левая рука у стены" else "Правая рука у стены")
         }
