@@ -99,6 +99,19 @@ fun main() {
         }
     }
     check(total==260)
-    check(Arr(asset("menu.json").decodeToString()).length()==12)
+    val menu=Arr(asset("menu.json").decodeToString())
+    check(menu.length()==12)
+    repeat(menu.length()){i->
+        val r=menu.getJSONArray(i)
+        check(asset("food$i.webp").isNotEmpty())
+        check(r.getString(2).split("\n\n").count{it.isNotBlank()}>=3)
+        val portions=Arr().put(serving(r,"0,5")).put(serving(r,"0.5"))
+        for(j in 0..3)check(mealTotal(portions,j)==mealTotal(Arr().put(r),j))
+    }
+    val dish=menu.getJSONArray(0)
+    check((0..3).map{mealTotal(Arr().put(dish),it)}==listOf(612,37,31,46))
+    val diary=Arr().put(serving(dish,"0,5")).put(Arr(listOf("","Обед","",500,30,10,40)))
+    check((0..3).map{mealTotal(diary,it)}==listOf(806,48,26,63))
+    for(value in listOf("0","-1","","1.2.3"))check(runCatching{serving(dish,value)}.isFailure)
     println("OK: 14 courses, 76 modules, 350 quests, chess positions, 365 days, 260 sessions, 12 recipes")
 }

@@ -18,6 +18,7 @@ class MainActivity: Activity(){
     val handler=Handler(Looper.getMainLooper())
     private class Route(val compact:Boolean,val content:Page,var y:Int=0)
     private val stack=mutableListOf<Route>()
+    var mealGroup="Завтрак"
     private var tab=0
     private lateinit var parent:LinearLayout
     private lateinit var scroll:ScrollView
@@ -81,11 +82,16 @@ class MainActivity: Activity(){
         }
         parent.addView(v,-1,-2);return v
     }
-    fun box(block:()->Unit){
+    fun box(block:()->Unit)=panel(surface,15,block)
+    fun panel(fill:Int=questFill,inset:Int=15,block:()->Unit){
         val old=parent
-        val v=LinearLayout(this).apply{orientation=LinearLayout.VERTICAL;background=bg(color[0],20)
-            val pad=dp(15);setPadding(pad,pad,pad,pad)}
+        val v=LinearLayout(this).apply{orientation=LinearLayout.VERTICAL;background=bg(fill,16)
+            val pad=dp(inset);setPadding(pad,pad,pad,pad)}
         old.addView(v,LinearLayout.LayoutParams(-1,-2).apply{setMargins(0,dp(6),0,dp(6))})
+        inside(v,block)
+    }
+    fun inside(v:LinearLayout,block:()->Unit){
+        val old=parent
         parent=v
         try{block()}finally{parent=old}
     }
@@ -145,7 +151,7 @@ class MainActivity: Activity(){
         wrap.addView(scroll,LinearLayout.LayoutParams(-1,0,1f))
         window.statusBarColor=color[2];window.navigationBarColor=color[0]
         window.decorView.systemUiVisibility=if(p.n("theme") in 1..3)0 else View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR or View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR
-        if(!dashboard && !simple && !(tab==2 && route==null))text("L I F E   R P G     /     "+store.date+"   МСК",12,accent,true)
+        if(!simple && route!=null)text("L I F E   R P G     /     "+store.date+"   МСК",12,accent,true)
         if(p.s("name").isBlank()){
             title("Начало пути")
             box{

@@ -28,57 +28,6 @@ fun questExplanation(k:String,q:Obj,examples:Obj):String{
         .ifEmpty{examples.optJSONObject(k)?.s(q.s("title")).orEmpty()}
 }
 
-private val MainActivity.green get()=Color.parseColor(if(p.n("theme") in 1..3)"#7CE2B5" else "#176448")
-private val MainActivity.questFill get()=mix(surface,green,if(p.n("theme") in 1..3).145f else .115f)
-private fun MainActivity.row()=LinearLayout(this).also{it.gravity=Gravity.CENTER_VERTICAL}
-private fun LinearLayout.put(v:View,w:Int=-2,h:Int=-2,stretch:Boolean=false,left:Int=0,top:Int=0){
-    addView(v,LinearLayout.LayoutParams(if(stretch)0 else w,h,if(stretch)1f else 0f).apply{
-        setMargins(left,top,0,0)
-    })
-}
-private fun MainActivity.words(value:String,size:Int=16,tint:Int=ink,strong:Boolean=false)=TextView(this).also{
-    it.text=value
-    it.textSize=size.toFloat()
-    it.setTextColor(tint)
-    it.includeFontPadding=false
-    if(strong)it.typeface=Typeface.DEFAULT_BOLD
-}
-private fun MainActivity.arrow(angle:Float=0f)=ImageView(this).also{
-    it.setImageResource(resources.getIdentifier("activity_next","drawable",packageName))
-    it.setColorFilter(muted)
-    it.rotation=angle
-    it.importantForAccessibility=View.IMPORTANT_FOR_ACCESSIBILITY_NO
-}
-private fun MainActivity.touch(view:View,fill:Int,radius:Int=14,action:()->Unit){
-    view.background=RippleDrawable(ColorStateList.valueOf((green and 0xffffff) or 0x24000000),
-        bg(fill,radius),bg(Color.WHITE,radius))
-    clickCard(view,action)
-}
-private fun MainActivity.pill(value:String,marked:Boolean=false)=words(value,13,if(marked)green else muted,true).also{
-    it.background=bg(if(marked)questFill else mix(surface,muted,.09f),10)
-    it.setPadding(dp(9),dp(5),dp(9),dp(5))
-}
-
-fun MainActivity.questBar(name:String,help:(()->Unit)?=null){
-    val bar=row()
-    val prev=arrow(180f)
-    prev.importantForAccessibility=View.IMPORTANT_FOR_ACCESSIBILITY_YES
-    prev.contentDescription="Назад"
-    prev.setPadding(dp(10),dp(12),dp(14),dp(12))
-    touch(prev,Color.TRANSPARENT,24){back()}
-    bar.put(prev,dp(48),dp(48))
-    bar.put(words(name,21,ink,true),stretch=true)
-    if(help!=null){
-        val ask=words("?",18,accent,true).apply{
-            gravity=Gravity.CENTER
-            contentDescription="Справка"
-        }
-        touch(ask,surface,24,help)
-        bar.put(ask,dp(48),dp(48),left=dp(6))
-    }
-    bar.setPadding(0,0,0,dp(10))
-    attach(bar,-2)
-}
 fun MainActivity.questText(name:String,value:String){
     questBar(name)
     box{text(value)}

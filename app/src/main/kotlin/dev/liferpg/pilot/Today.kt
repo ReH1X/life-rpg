@@ -25,7 +25,7 @@ internal fun mix(base:Int,tint:Int,ratio:Float):Int{
         blend(Color.blue(base),Color.blue(tint)))
 }
 
-private class Track(a:MainActivity,val tint:Int,val rail:Int):View(a){
+internal class Track(a:MainActivity,val tint:Int,val rail:Int):View(a){
     private val paint=Paint(Paint.ANTI_ALIAS_FLAG)
     private var fraction=0f
     fun show(n:Int,total:Int){

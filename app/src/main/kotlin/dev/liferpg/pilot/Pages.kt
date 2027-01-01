@@ -83,93 +83,77 @@ fun MainActivity.profile(){
     var level=1
     fun cost(n:Int)=(if(n<=20)7500*8.0.pow((n-10)/10.0) else if(n<=100)60000*2.0.pow((n-20)/10.0) else 15360000*2.0.pow(n-100)).roundToInt()
     while(level<110 && xp>=cost(level+1)){xp-=cost(++level)}
-    title(p.s("name"))
-    box{
-        head("Уровень $level")
-        if(level<110)meter(xp,cost(level+1),"XP")
-        text("Золото · $gold")
-        text("Дни подряд · $streak    Рекорд · $best")
-        hint("Для серии выполни дневные цели чтения и шагов, тренировку по плану и по часу каждого закреплённого навыка.")
-    }
-    box{
-        button("Характеристики  ›"){go{
-            title("Характеристики")
-            val tips=listOf("Силовая тренировка +2","Цель шагов и тренировка +1 каждая","Шахматный квест +1","Цель чтения +1","Цель чтения и квест +1 каждый","Книжный квест +2","Книжный квест и силовая тренировка +1 каждый","Обе цели дня, тренировка и квест +1 каждый")
-            listOf("Сила","Выносливость","Логика","Память","Внимание","Творчество","Ловкость","Дисциплина").forEachIndexed{i,name->
-                box{head(name);meter(values[i].coerceAtMost(100),100,"");hint(tips[i])}
+    topBar(p.s("name")){
+        go(true){
+            questBar("О профиле")
+            box{
+                head("Серия")
+                text("Выполни цели чтения и ходьбы, тренировку по плану и по часу каждого выбранного навыка.")
             }
-        }}
-        button("Достижения"){go{
-            title("Достижения")
+            box{
+                head("Награды")
+                hint("Минута чтения · 1 XP и 2 золота")
+                hint("250 шагов · 1 XP, 125 шагов · 1 золото")
+                hint("Тренировка · 30 XP и 50 золота")
+            }
+            hint("LIFE RPG Native · "+packageManager.getPackageInfo(packageName,0).versionName)
+        }
+    }
+    panel{
+        pair("Уровень $level",if(level<110)"$xp / ${cost(level+1)} XP" else "Максимум",true)
+        space(11)
+        barLine(xp,if(level<110)cost(level+1) else xp.coerceAtLeast(1))
+        space(18)
+        val strip=row()
+        listOf(Triple("ui_coin","Золото",gold),Triple("ui_fire","Серия",streak),Triple("ui_trophy","Рекорд",best)).forEach{(icon,label,n)->
+            val column=android.widget.LinearLayout(this).apply{
+                orientation=android.widget.LinearLayout.VERTICAL
+                gravity=android.view.Gravity.CENTER_HORIZONTAL
+            }
+            val number=row()
+            number.put(symbol(icon),dp(19),dp(19))
+            number.put(words(n.toString(),17,ink,true),left=dp(4))
+            column.put(number)
+            column.put(words(label,13,muted),top=dp(4))
+            strip.put(column,stretch=true)
+        }
+        attach(strip,-2)
+    }
+    menuRow("Характеристики","ui_chart"){
+        go(true){
+            questBar("Характеристики")
+            val tips=listOf("Силовая тренировка +2","Цель шагов и тренировка +1 каждая","Шахматный квест +1","Цель чтения +1","Цель чтения и квест +1 каждый","Книжный квест +2","Книжный квест и силовая тренировка +1 каждый","Обе цели дня, тренировка и квест +1 каждый")
+            val list=Sections(this)
+            listOf("Сила","Выносливость","Логика","Память","Внимание","Творчество","Ловкость","Дисциплина").forEachIndexed{i,name->
+                val n=values[i].coerceAtMost(100)
+                list.add(name,badge="$n / 100"){panel{barLine(n,100);space(6);text(tips[i],15)}}
+            }
+        }
+    }
+    menuRow("Достижения","ui_trophy"){
+        go(true){
+            questBar("Достижения")
+            val list=Sections(this)
             fun badge(name:String,n:Int,vararg goals:Int){
                 val next=goals.firstOrNull{it>n}?:goals.last()
-                box{head(name);text(goals.joinToString("  "){if(n>=it)"● $it" else "○ $it"});meter(n.coerceAtMost(next),next,"")}
+                list.add(name,badge=if(n>=next)"✓" else "$n / $next"){
+                    panel{
+                        barLine(n,next)
+                        space(6)
+                        text(goals.joinToString("   "){if(n>=it)"✓ $it" else "○ $it"},15)
+                    }
+                }
             }
             badge("Первая сотня · минуты",mins,100);badge("Дальний путь · шаги",steps,100000)
             badge("Первый финиш",workouts,1);badge("В ритме",workouts,10)
             badge("Без пропусков",best,30,90,180,365,1000,2000,3650)
-        }}
-        button("Темы приложения"){go{
-            title("Темы приложения")
-            themes.forEachIndexed{i,name->button(name,i==p.n("theme")){p.put("theme",i);changed()}}
-        }}
-        button("Health Connect"){go{health()}}
-    }
-    hint("LIFE RPG Native · "+packageManager.getPackageInfo(packageName,0).versionName)
-}
-
-fun nutrition(row:Arr)=listOf("ккал","Б","Ж","У").mapIndexed{i,t->"$t ${row.getDouble(i+3).roundToInt()}"}.joinToString(" · ")
-fun MainActivity.food(){
-    title("Питание за сегодня")
-    val meals=day.arr("meals")
-    val names=listOf("Ккал","Белки, г","Жиры, г","Углеводы, г")
-    fun form(goal:Boolean){
-        go{
-            title(if(goal)"Изменить цели" else "Своё блюдо")
-            box{
-                val name=if(goal)null else input("Название",num=false)
-                val fields=names.mapIndexed{i,t->input(t,if(goal)p.arr("food").getString(i)else "")}
-                button("Сохранить",true){
-                    val values=fields.mapIndexed{i,e->e.num(99999,if(goal||i==0)1 else 0)}
-                    if(goal)p.put("food",Arr(values)) else meals.put(Arr(listOf("",name!!.label(),"")+values))
-                    store.save();back()
-                }
-            }
         }
     }
-    box{
-        names.forEachIndexed{i,t->meter((0 until meals.length()).sumOf{meals.getJSONArray(it).getDouble(3+i)}.roundToInt(),p.arr("food").getInt(i),t)}
-        button("Изменить цели"){form(true)}
-        button("Записать своё блюдо",true){form(false)}
-    }
-    for(i in 0 until meals.length())box{
-        val r=meals.getJSONArray(i)
-        head(r.getString(1));hint(nutrition(r))
-        button("Убрать запись"){meals.remove(i);changed()}
-    }
-    hint("КБЖУ на порцию приблизительные.")
-    val menu=Arr(raw("menu.json"))
-    var group=""
-    for(i in 0 until menu.length()){
-        val r=menu.getJSONArray(i)
-        if(r.getString(0)!=group){group=r.getString(0);head(group)}
-        box{
-            picture("food$i.webp")
-            head(r.getString(1));hint(nutrition(r))
-            button("Открыть рецепт"){go{
-                title(r.getString(1))
-                box{
-                    text(r.getString(2));hint(nutrition(r))
-                    val portion=input("Число порций","1")
-                    button("Добавить в дневник",true){
-                        val v=portion.label().replace(',','.')
-                        require(v.matches(Regex("[0-9]{1,2}([.][0-9]{1,2})?")) && v.toDouble()>0){"Например, 0,5"}
-                        val food=Arr().put("").put(r.getString(1)+" × "+v).put("")
-                        for(j in 3..6)food.put(r.getDouble(j)*v.toDouble())
-                        meals.put(food);store.save();back()
-                    }
-                }
-            }}
+    menuRow("Темы приложения","ui_palette"){
+        go(true){
+            questBar("Темы приложения")
+            themes.forEachIndexed{i,name->menuRow(name,badge=if(i==p.n("theme"))"✓" else ""){p.put("theme",i);changed()}}
         }
     }
+    menuRow("Health Connect","glyph2"){go{health()}}
 }

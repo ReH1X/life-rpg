@@ -25,84 +25,91 @@ fun training(bytes:ByteArray):Obj{
     return Obj().put("title",plan.s("title")).put("version",1).put("days",days)
 }
 fun MainActivity.sport(){
-    title("Спорт")
     val plan=store.plan
     val current=plan!=null && store.offset(plan) in 0 until plan.size
     val pending=p.s("year_start")
+    topBar("Спорт"){go(true){guide()}}
+    if(current && plan!=null)currentDay(plan)
     if(pending.isNotEmpty()){
         box{
-            head("Год дома · старт $pending")
-            button("Посмотреть год"){go{calendar(store.year(pending),true)}}
+            pair("Год дома",pending,true)
+            button("Посмотреть год"){go(true){calendar(store.year(pending),true)}}
             button("Отменить запланированный старт"){p.remove("year_start");changed()}
         }
-    }else if(!current || plan?.built!=true){
-        box{
-            head("Год дома")
-            hint("6 блоков по 8 недель и 4 недели закрепления. Три силовых дня, два кардиодня и два дня отдыха.")
-            button("Домашняя программа",true){go{yearPreview()}}
+    }else if(!current){
+        panel{
+            pair("Год дома","52 недели",true)
+            space(8)
+            button("Домашняя программа",true){go(true){yearPreview()}}
         }
-    }
+    }else if(plan?.built!=true)menuRow("Домашняя программа","glyph1"){go(true){yearPreview()}}
     if(plan!=null){
-        head(plan.s("title"))
-        if(current)currentDay(plan)
-        button("Расписание и прогресс"){go{calendar(plan,false)}}
-        if(current && plan.built){
-            button("Как менять нагрузку"){go{guide()}}
-            box{
-                head("Дневник нагрузки")
-                for(i in store.offset(plan)-7 downTo 0 step 7){
-                    val date=store.at(plan,i)
-                    val old=p.obj("days").optJSONObject(date)?.s("training_note").orEmpty()
-                    if(old!=""){hint("$date · $old");break}
-                }
-                val log=input("Вес, повторы, усилие из 10, самочувствие",day.s("training_note"),false)
-                button("Сохранить запись"){day.put("training_note",log.text.toString().trim().take(240));changed();msg("Дневник сохранён")}
-            }
-        }
-        if(!current && !plan.built)button("Повторить программу"){previewPlan(training(plan.toString().toByteArray()))}
+        menuRow("Расписание и прогресс","ui_calendar",subtitle=if(current)"" else plan.s("title")){go(true){calendar(plan,false)}}
+        if(current && plan.built)menuRow("Дневник нагрузки","ui_journal"){go(true){journal(plan)}}
+        if(!current && !plan.built)menuRow("Повторить программу","glyph1"){previewPlan(training(plan.toString().toByteArray()))}
     }
-    button("Атлас упражнений"){go{
-        title("Атлас упражнений")
-        hint("Зелёным выделены основные мышцы. Схемы условные.")
-        store.atlas.keysList().forEach{k->button(k){go{exercise(k)}}}
+    menuRow("Атлас упражнений","activity_book"){go(true){
+        questBar("Атлас упражнений"){go(true){questText("Схемы","Зелёным выделены основные мышцы. Схемы условные.")}}
+        store.atlas.keysList().forEach{k->menuRow(k){go(true){exercise(k)}}}
     }}
-    if(!current && pending.isEmpty())box{
-        head("Отдельный блок на 8 недель")
-        button("Сила и выносливость"){previewPlan(training(assets.open("demo.lrtraining").use{it.readBytes()}))}
-        button("Загрузить .lrtraining"){pick{previewPlan(training(it))}}
+    val list=Sections(this)
+    if(!current && pending.isEmpty())list.add("Блок на 8 недель","ui_list"){
+        menuRow("Сила и выносливость",sub=true){previewPlan(training(assets.open("demo.lrtraining").use{it.readBytes()}))}
+        menuRow("Загрузить .lrtraining",sub=true){pick{previewPlan(training(it))}}
     }
-    for(old in p.arr("archives").rows().asReversed()){
-        button(old.s("start")+" · "+old.s("title")){go{calendar(old,false)}}
+    val archive=p.arr("archives").rows().asReversed()
+    if(archive.isNotEmpty())list.add("Архив","ui_archive",archive.size.toString()){
+        for(old in archive)menuRow(old.s("title"),sub=true,subtitle=old.s("start")){go(true){calendar(old,false)}}
+    }
+}
+private fun MainActivity.journal(plan:Obj){
+    questBar("Дневник нагрузки")
+    box{
+        val log=input("Вес, повторы, усилие из 10, самочувствие",day.s("training_note"),false)
+        button("Сохранить запись",true){
+            day.put("training_note",log.text.toString().trim().take(240))
+            store.save();back();msg("Дневник сохранён")
+        }
+    }
+    for(i in store.offset(plan)-7 downTo 0 step 7){
+        val date=store.at(plan,i)
+        val old=p.obj("days").optJSONObject(date)?.s("training_note").orEmpty()
+        if(old!=""){panel{hint(date);text(old)};break}
     }
 }
 fun MainActivity.previewPlan(plan:Obj){
     plan.put("start",store.date)
-    go{
-        title(plan.s("title"))
-        hint("8 недель · ${plan.arr("days").rows().count{it.arr("items").length()>0}} занятий. Первый день сегодня.")
-        button("Состав программы"){go{calendar(plan,true)}}
+    go(true){
+        questBar(plan.s("title"))
+        hint("8 недель · ${plan.arr("days").rows().count{it.arr("items").length()>0}} занятий · старт сегодня")
+        menuRow("Состав программы","ui_calendar"){go(true){calendar(plan,true)}}
         button("Начать блок",true){store.activate(plan);store.save();root(1)}
     }
 }
-fun MainActivity.guide(){
-    title("Как менять нагрузку")
+private fun MainActivity.guide(){
+    questBar("О тренировках")
+    val list=Sections(this)
+    list.add("Домашняя программа"){
+        panel{
+            text("6 блоков по 8 недель и 4 недели закрепления. Три силовых дня, два кардиодня и два дня отдыха.")
+            hint("Собственный вес, рюкзак, бутылки с водой, стена и устойчивый стул. Турник по желанию.")
+        }
+    }
     val guide=store.home.arr("guide")
-    for(i in 0 until guide.length())box{
-        head(guide.getJSONArray(i).getString(0))
-        text(guide.getJSONArray(i).getString(1))
+    for(i in 0 until guide.length()){
+        val entry=guide.getJSONArray(i)
+        list.add(entry.getString(0)){panel{text(entry.getString(1),15)}}
     }
 }
-fun MainActivity.yearPreview(){
-    title("Год дома")
+private fun MainActivity.yearPreview(){
+    questBar("Год дома"){go(true){guide()}}
     val busy=day.n("done")>0 || day.optLong("end")!=0L || day.b("workout")
     val start=LocalDate.parse(store.date).plusDays(if(busy)1L else 0L).toString()
     val jan=maxOf(start,"2027-01-01")
-    box{
-        text("Собственный вес, рюкзак, бутылки с водой, стена и устойчивый стул. Турник по желанию.")
+    panel{
+        pair("5 занятий в неделю","52 недели",true)
         hint("Разминка перед занятием. Растяжка до мягкого натяжения. При боли остановись.")
         if(store.plan!=null)hint("Со старта годовой программы прежний блок уйдёт в архив.")
-        button("Как менять нагрузку"){go{guide()}}
-        button("Посмотреть год"){go{calendar(store.year(jan),true)}}
         fun startOn(date:String){
             if(date==store.date)store.activate(store.year(date)) else p.put("year_start",date)
             store.save();root(1)
@@ -110,107 +117,148 @@ fun MainActivity.yearPreview(){
         if(start<jan)button("Старт 1 января 2027",true){startOn(jan)}
         button(if(busy)"Начать завтра" else "Начать сегодня",true){startOn(start)}
     }
+    menuRow("Посмотреть год","ui_calendar"){go(true){calendar(store.year(jan),true)}}
+    menuRow("Как менять нагрузку","ui_chart"){go(true){guide()}}
 }
-fun MainActivity.calendar(plan:Obj,preview:Boolean){
+private fun MainActivity.calendar(plan:Obj,preview:Boolean){
     if(!plan.built){report(plan,0,preview);return}
-    title("Год дома")
-    hint(plan.s("start")+" — "+store.at(plan,364)+" · 260 занятий")
-    hint("Входная → средняя → тяжёлая → разгрузка. В финале четыре недели закрепления.")
-    for(k in 0..6)box{
-        val phase=store.home.arr("phases").getJSONArray(k)
+    questBar("Год дома"){go(true){guide()}}
+    hint(plan.s("start")+" — "+store.at(plan,plan.size-1))
+    for(k in 0..6){
         val start=k*56
-        val stop=minOf(start+56,365)
-        hint((if(!preview && store.offset(plan) in start until stop)"Сейчас · " else "")+if(k==6)"Финал" else "Блок ${k+1}")
-        head(phase.getString(0));hint(store.at(plan,start)+" — "+store.at(plan,stop-1))
-        text(phase.getString(1))
-        if(!preview)meter((start until stop).count{p.obj("days").optJSONObject(store.at(plan,it))?.b("workout")==true},if(k==6)20 else 40,"занятий")
-        button("Недели ${start/7+1}–${stop/7}  ›"){go{report(plan,k,preview)}}
+        if(start>=plan.size)break
+        val stop=minOf(start+56,plan.size)
+        val phase=store.home.arr("phases").getJSONArray(k)
+        val total=(start until stop).count{store.row(plan,it,true).arr("items").length()>0}
+        val done=if(preview)0 else (start until stop).count{p.obj("days").optJSONObject(store.at(plan,it))?.b("workout")==true}
+        val now=if(!preview && store.offset(plan) in start until stop)"Сейчас · " else ""
+        val weeks="Недели ${start/7+1}–${minOf(52,(stop+6)/7)}"
+        menuRow(phase.getString(0),badge=if(preview)"" else "$done / $total",subtitle=now+weeks){
+            var selected:String?=null
+            go(true){report(plan,k,preview,selected){selected=it}}
+        }
     }
 }
-fun MainActivity.report(plan:Obj,k:Int,preview:Boolean){
-    title(if(plan.built)store.home.arr("phases").getJSONArray(k).getString(0)else plan.s("title"))
+private fun MainActivity.report(plan:Obj,k:Int,preview:Boolean,selected:String?=null,remember:(String?)->Unit={}){
     val first=k*56
     val stop=minOf(plan.size,if(k==6)365 else first+56)
     val counts=linkedMapOf<String,Int>()
-    for(i in first until stop){
-        if(i%7==0 && i<364){
-            val w=i/7
-            if(plan.built){
-                val level=store.home.arr("weeks").getJSONArray(w)
-                head("Неделя ${w+1} · "+level.getString(0))
-                hint(level.getString(1))
-            }else head("Неделя ${w+1}")
+    val phase=if(plan.built)store.home.arr("phases").getJSONArray(k) else null
+    val title=phase?.getString(0)?:plan.s("title")
+    questBar(title){go(true){
+        questBar("О блоке")
+        hint(store.at(plan,first)+" — "+store.at(plan,stop-1))
+        if(phase!=null)box{text(phase.getString(1))}
+        if(!preview)panel{
+            val n=counts["Выполнено"]?:0
+            counts.forEach{(key,value)->pair(key,value.toString());space(6)}
+            head("+${n*30} XP · +${n*50} золота")
         }
-        val date=store.at(plan,i)
-        val d=if(preview)Obj() else p.obj("days").optJSONObject(date)?:Obj()
-        val row=store.row(plan,i,preview)
-        val total=store.items(plan,row).sumOf{it.n("sets")}
-        val n=d.n("done")
-        val status=when{
-            total==0->"Отдых"
-            preview->""
-            d.b("sick")->"По болезни"
-            n==total->"Выполнено"
-            n>0->"Частично"
-            date<store.date->"Пропущено"
-            else->""
+    }}
+    val weeks=Sections(this,selected,remember)
+    for(start in first until minOf(stop,364) step 7){
+        val w=start/7
+        val level=if(plan.built)store.home.arr("weeks").getJSONArray(w) else null
+        val days=(start until minOf(stop,if(w==51)365 else start+7)).map{i->
+            val date=store.at(plan,i)
+            val d=if(preview)Obj() else p.obj("days").optJSONObject(date)?:Obj()
+            val row=store.row(plan,i,preview)
+            val total=store.items(plan,row).sumOf{it.n("sets")}
+            val n=d.n("done")
+            val status=when{
+                total==0->"Отдых"
+                preview->""
+                d.b("sick")->"По болезни"
+                n==total->"Выполнено"
+                n>0->"Частично"
+                date<store.date->"Пропущено"
+                else->""
+            }
+            if(status!="")counts[status]=(counts[status]?:0)+1
+            val show:()->Unit={
+                menuRow(row.s("title"),sub=true,subtitle=listOf(date,status).filter{it!=""}.joinToString(" · "),
+                    badge=if(preview || total==0)"" else "$n/$total"){go(true){sheet(plan,row,date,d)}}
+                Unit
+            }
+            show
         }
-        if(status!="")counts[status]=(counts[status]?:0)+1
-        val label="$date · "+row.s("title")
-        if(total>0)button(label+if(preview)"" else "\n$status  $n/$total"){go{sheet(plan,row,date,d)}}
-        else hint(label+" "+row.s("note")+" "+d.s("training_note"))
-    }
-    if(!preview){
-        val n=counts["Выполнено"]?:0
-        box{counts.forEach{(key,value)->text("$key · $value")};head("+${n*30} XP · +${n*50} золота")}
+        weeks.add("Неделя ${w+1}",badge=level?.getString(0).orEmpty()){
+            if(level!=null)button("Подробнее"){go(true){questText("Неделя ${w+1}",level.getString(1))}}
+            days.forEach{it()}
+        }
     }
 }
-fun MainActivity.currentDay(plan:Obj){
+private fun MainActivity.currentDay(plan:Obj){
     val i=store.offset(plan)
     val row=store.row(plan,i)
     val session=store.session()
-    box{
-        hint("День ${i+1} из ${plan.size}"+if(i<364)" · Неделя ${i/7+1}" else "")
-        if(plan.built && i<364)text(if(day.b("gentle"))"Лёгкий день" else store.home.arr("weeks").getJSONArray(i/7).getString(0),16,accent,true)
-        head(row.s("title"))
-        if(row.n("minutes")>0)hint("Около ${row.n("minutes")} мин")
-        if(row.s("note")!="")text(row.s("note"))
+    val started=day.n("done")>0 || day.optLong("end")!=0L
+    val level=when{
+        !plan.built || i>=364->""
+        day.b("gentle")->"Лёгкий день"
+        else->store.home.arr("weeks").getJSONArray(i/7).getString(0)
+    }
+    val details:()->Unit={go(true){
+        questBar(row.s("title")){go(true){guide()}}
+        hint(plan.s("title")+" · день ${i+1} из ${plan.size}")
+        if(row.s("note").isNotBlank())box{text(row.s("note"))}
+        if(session.isNotEmpty() && !day.b("sick") && !day.b("workout"))button("Отменить по болезни"){
+            day.put("sick",true).put("end",0).put("rest",false)
+            store.save();back()
+        }
+    }}
+    panel{
+        pair(row.s("title"),if(row.n("minutes")>0)"≈ ${row.n("minutes")} мин" else "",true)
+        space(4)
+        hint(listOf("День ${i+1}",if(i<364)"Неделя ${i/7+1}" else "",level).filter{it!=""}.joinToString(" · "))
         when{
             session.isEmpty()->hint("Сегодня отдых")
             day.b("sick")->button("Вернуть занятие"){day.put("sick",false);changed()}
             day.b("workout")->head("✓ Тренировка выполнена")
             else->{
-                val started=day.n("done")>0 || day.optLong("end")!=0L
-                meter(day.n("done"),session.size,"этапов")
-                button(if(started)"Продолжить тренировку" else "Начать тренировку",true){go{sessionScreen()}}
-                if(plan.built && !started)button(if(day.b("gentle"))"Вернуть план дня" else "Лёгкий день"){day.put("gentle",!day.b("gentle"));changed()}
-                button("Отменить по болезни"){
-                    day.put("sick",true).put("end",0).put("rest",false);changed()
-                }
+                text("${day.n("done")} / ${session.size} этапов",14,accent,true)
+                barLine(day.n("done"),session.size);space(10)
+                button(if(started)"Продолжить тренировку" else "Начать тренировку",true){go(true){sessionScreen()}}
             }
         }
-        if(session.isNotEmpty())button("Упражнения на сегодня"){go{sheet(plan,row,store.date,day)}}
+        space(4)
+        if(plan.built && session.isNotEmpty() && !started && !day.b("sick") && !day.b("workout")){
+            actions("Подробнее" to details,(if(day.b("gentle"))"Вернуть план дня" else "Лёгкий день") to {
+                day.put("gentle",!day.b("gentle"));changed()
+            })
+        }else actions("Подробнее" to details)
+    }
+    if(session.isNotEmpty())menuRow("Упражнения на сегодня","glyph1",store.items(plan,row).size.toString()){
+        go(true){sheet(plan,row,store.date,day)}
     }
 }
 fun goal(x:Obj):String{
     val s=x.n("seconds")
     return if(s==0)"${x.n("reps")} повт." else if(s%60==0)"${s/60} мин" else "$s с"
 }
-fun MainActivity.sheet(plan:Obj,row:Obj,date:String,d:Obj){
-    title(row.s("title"))
-    hint(date+" · "+row.s("note")+" "+d.s("training_note"))
-    for(item in store.items(plan,row))box{
-        head(item.s("name"))
-        text("${item.n("sets")} × ${goal(item)} · отдых ${item.n("rest")} с")
-        if(plan.built){
-            val key=item.s("move")
-            hint(store.atlas.arr(key).getString(1))
-            button("Техника и мышцы"){go{exercise(key)}}
+private fun MainActivity.sheet(plan:Obj,row:Obj,date:String,d:Obj){
+    val notes=listOf(date,row.s("note"),d.s("training_note")).filter{it.isNotBlank()}.joinToString("\n\n")
+    val items=store.items(plan,row)
+    if(items.isEmpty()){questText(row.s("title"),notes);return}
+    questBar(row.s("title")){go(true){questText("Подробнее",notes)}}
+    val list=Sections(this)
+    items.forEachIndexed{i,item->
+        val name=item.s("name")
+        list.add("${i+1}. "+name.substringBefore(" · "),badge="${item.n("sets")} × ${goal(item)}"){
+            panel{
+                name.substringAfter(" · ","").takeIf{it!=""}?.let{text(it,15)}
+                hint("Отдых · ${item.n("rest")} с")
+                if(plan.built){
+                    val key=item.s("move")
+                    hint(store.atlas.arr(key).getString(1))
+                    button("Техника и мышцы"){go(true){exercise(key)}}
+                }
+            }
         }
     }
 }
-fun MainActivity.exercise(k:String){
-    title(k)
+private fun MainActivity.exercise(k:String){
+    questBar(k)
     val a=store.atlas.arr(k)
     box{
         image(resources.getIdentifier("move"+a.getInt(0),"drawable",packageName))
@@ -234,11 +282,13 @@ fun MainActivity.sessionScreen(){
     val x=all[i]
     val rest=day.b("rest")
     val end=day.optLong("end")
-    meter(i,all.size,"этапов")
-    hint(store.row(plan,store.offset(plan)).s("note"))
-    box{
-        title(if(rest)"Отдых" else x.s("name").substringBefore(" · "))
-        text(if(rest)"Далее · "+x.s("name") else x.s("name").substringAfter(" · ",""))
+    val row=store.row(plan,store.offset(plan))
+    questBar("Этап ${i+1} из ${all.size}"){go(true){questText(row.s("title"),row.s("note").ifBlank{plan.s("title")})}}
+    barLine(i,all.size);space(8)
+    panel{
+        head(if(rest)"Отдых" else x.s("name").substringBefore(" · "))
+        val cue=if(rest)"Далее · "+x.s("name") else x.s("name").substringAfter(" · ","")
+        if(cue.isNotBlank())text(cue)
         val ordinal=1+all.subList(0,i).asReversed().takeWhile{it===x}.size
         head("Подход $ordinal из ${x.n("sets")} · "+goal(x))
         fun setTimer(value:Long){day.put("end",value).put("rest",false);store.save();render()}
@@ -265,7 +315,8 @@ fun MainActivity.sessionScreen(){
             }
         }
     }
-    button("Выйти и продолжить позже"){back()}
-    if(plan.built)exercise(x.s("move"))
-    button("Сегодня по плану"){go{sheet(plan,store.row(plan,store.offset(plan)),store.date,day)}}
+    hint("При боли остановись.")
+    if(plan.built)menuRow("Техника и мышцы","glyph1"){go(true){exercise(x.s("move"))}}
+    menuRow("Сегодня по плану","ui_list"){go(true){sheet(plan,row,store.date,day)}}
+    button("Продолжить позже"){back()}
 }
