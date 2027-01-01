@@ -1,10 +1,10 @@
 # LIFE RPG
 
-## LIFE RPG Native 0.4.8 · Kotlin
+## LIFE RPG Native 0.4.9 · Kotlin
 
-[Скачать APK](https://github.com/ReH1X/life-rpg/releases/download/v0.4.8/LifeRPG-0.4.8.apk) · [Релиз](https://github.com/ReH1X/life-rpg/releases/tag/v0.4.8) · [Код и инструкция в ветке kotlin](https://github.com/ReH1X/life-rpg/tree/kotlin#readme)
+[Скачать APK](https://github.com/ReH1X/life-rpg/releases/download/v0.4.9/LifeRPG-0.4.9.apk) · [Релиз](https://github.com/ReH1X/life-rpg/releases/tag/v0.4.9) · [Код и инструкция в ветке kotlin](https://github.com/ReH1X/life-rpg/tree/kotlin#readme)
 
-Установи поверх Native 0.4.7. [Нагрузка, поворот экрана, навыки и диаграмма](https://github.com/ReH1X/life-rpg/blob/kotlin/docs/RELEASE-0.4.8.md).
+Установи поверх Native 0.4.8. [Диаграмма в профиле и две новые темы](https://github.com/ReH1X/life-rpg/blob/kotlin/docs/RELEASE-0.4.9.md).
 
 First Steps из ветки main и Minsk используют другие пакеты. Прогресс между ними и Native автоматически не переносится. Ниже описана версия из ветки main.
 
