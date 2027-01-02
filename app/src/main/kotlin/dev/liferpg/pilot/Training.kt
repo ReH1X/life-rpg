@@ -135,7 +135,7 @@ private fun MainActivity.guide(){
     questBar("О тренировках")
     val list=Sections(this)
     fun topic(title:String,body:String)=list.add(title){panel{text(body,15)}}
-    topic("Глава 1","Пять занятий в неделю. Турник и ноги, кардио, тяга и жим, отдых, круги, интервалы, отдых. В начале занятия 10 минут динамической разминки. В конце — спокойный шаг и растяжка.\n\nНедели 1–2 лёгкие, 3–6 средние. Неделя 7 разгрузочная. На восьмой неделе запиши контрольные подходы для следующей главы.")
+    topic("Глава 1","Пять занятий в неделю. Турник и ноги, кардио, тяга и жим, отдых, круги, интервалы, отдых. В начале занятия 10 минут динамической разминки. В конце — спокойный шаг и растяжка.\n\nНедели 1–2 лёгкие, 3–6 средние. Неделя 7 тяжёлая, запиши контрольные подходы с запасом. На восьмой снизь нагрузку и подведи итоги.")
     topic("Подтягивания с весом","В первый день недели можно добавить рюкзак. Проверь крепление и допустимую нагрузку турника с учётом веса тела. Закрепи груз внутри рюкзака, подтяни обе лямки. При сомнениях оставь 0 кг.\n\nСначала разогрейся без груза. Попробуй 1 кг только при уверенных повторах без боли. Никаких прыжков и раскачки. Между сериями отдохни 2–3 минуты. В день кругов работай без веса.")
     topic("Как прибавлять","Запас — сколько повторов ещё получилось бы без потери техники. План на экране — верхняя граница. После двух уверенных занятий с запасом можно прибавить 1 кг, оставив прежнее число повторов. В неделю роста повторов сохрани вес. При усталости выбери лёгкий день.")
     topic("Кардио и отдых","В ровном темпе можно говорить фразами. На быстрых отрезках — короткими фразами. Ускоряй шаг, сохраняя контроль. Количество пота не показывает качество тренировки. Если не восстановился, снизь темп или продли отдых.")
@@ -223,8 +223,8 @@ private fun MainActivity.report(plan:Obj,k:Int,preview:Boolean,selected:String?=
             }
             show
         }
-        weeks.add("Неделя ${w+1}",badge=if(plan.chapter)chapterWeeks[w].level else level?.getString(0).orEmpty()){
-            if(plan.chapter)button("Подробнее"){go(true){questText("Неделя ${w+1}",chapterSummary(w,p.n("pullKg")))}}
+        weeks.add("Неделя ${w+1}",badge=if(plan.chapter)plan.weekAt(minOf(start+6,stop-1)).level else level?.getString(0).orEmpty()){
+            if(plan.chapter)button("Подробнее"){go(true){questText("Неделя ${w+1}",chapterSummary(w,p.n("pullKg"),plan.legacyDay(minOf(start+6,stop-1))))}}
             if(level!=null)button("Подробнее"){go(true){questText("Неделя ${w+1}",weeklySummary(w,level.getString(1)))}}
             days.forEach{it()}
         }
@@ -238,7 +238,7 @@ private fun MainActivity.currentDay(plan:Obj){
     val level=when{
         !plan.built || i>=364->""
         day.b("gentle")->"Лёгкий день"
-        plan.chapter->chapterWeeks[i/7].level
+        plan.chapter->plan.weekAt(i).level
         else->store.home.arr("weeks").getJSONArray(i/7).getString(0)
     }
     val details:()->Unit={go(true){
@@ -303,10 +303,10 @@ private fun MainActivity.sheet(plan:Obj,row:Obj,date:String,d:Obj,list:Sections)
                 val steady=group.filter{it.b("steady")}
                 if(steady.size>4)hint("Повтори связку из 4 движений ${steady.size/4} раз.")
                 if(active.isNotEmpty()){
-                    val count=if(steady.isEmpty())active.size else 5
+                    val count=if(steady.isEmpty())active.size else active.size*4/steady.size
                     val work=active.first().n("seconds")
                     hint(if(steady.isEmpty())"Чередуй три движения. Всего $count ускорений." else "После каждой связки — $count ускорений. Чередуй три движения.")
-                    hint("$work с быстро · ${90-work} с спокойным шагом")
+                    hint("$work с быстро · ${group.first{it.b("recover")}.n("seconds")} с шагом")
                 }
                 val compact=if(active.isEmpty() && steady.isEmpty())group else
                     steady.take(4)+active.take(3)+group.filter{it.b("recover")}.take(1)
@@ -383,6 +383,7 @@ fun MainActivity.signal(){
     runCatching{getSystemService(Vibrator::class.java)?.vibrate(VibrationEffect.createOneShot(350,-1))}
 }
 fun MainActivity.sessionScreen(){
+    trainerActive()
     window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
     val plan=store.plan!!
     if(plan.chapter && !day.engaged()){
@@ -407,12 +408,18 @@ fun MainActivity.sessionScreen(){
         if(!rest && hasPose(key)){
             if(plan.chapter && !x.b("warm")){
                 val phase=when{
-                    x.b("fast")->" · Быстро"
+                    x.b("fast")->" · УСКОРЕНИЕ"
                     x.b("recover")->" · Легко"
                     x.b("steady")->" · Ровно"
                     else->""
                 }
-                text(x.s("section")+phase,13,accent,true)
+                if(x.b("fast")){
+                    val label=words("↑  УСКОРЕНИЕ",15,surface,true)
+                    label.gravity=android.view.Gravity.CENTER
+                    label.background=bg(accent,10)
+                    attach(label,dp(34));space(6)
+                }else if(x.s("section")=="Резина" && all.getOrNull(i+1)?.s("section")=="Финиш")hint("После подхода сними резину")
+                else text(x.s("section")+phase,13,accent,true)
             }
             val line=this@sessionScreen.row()
             val copy=android.widget.LinearLayout(this).apply{orientation=android.widget.LinearLayout.VERTICAL}
@@ -447,7 +454,7 @@ fun MainActivity.sessionScreen(){
             head("$side предплечье · "+goal(x))
             hint("Пара ${(ordinal+1)/2} из ${x.n("sets")/2}")
         }else{
-            val dose=if(plan.chapter && x.n("sets")==1)goal(x) else "Подход $ordinal из ${x.n("sets")} · "+goal(x)
+            val dose=if(x.s("move")==CORE)"${x.n("reps")} на ногу · подход $ordinal/${x.n("sets")}" else if(plan.chapter && x.n("sets")==1)goal(x) else "Подход $ordinal из ${x.n("sets")} · "+goal(x)
             head(dose)
             if(x.b("sides") && key !in listOf("Баланс на одной ноге","Передняя поверхность бедра","Грудные мышцы"))
                 hint(if(ordinal%2==1)"Левая сторона" else "Правая сторона")
@@ -471,7 +478,7 @@ fun MainActivity.sessionScreen(){
                     }
                 }
                 if(!rest && plan.chapter && x.b("chain") && i<all.lastIndex)
-                    hint("Далее · "+all[i+1].s("name").substringBefore(" · "))
+                    hint((if(all[i+1].b("fast"))"Далее ускорение · " else "Далее · ")+all[i+1].s("name").substringBefore(" · "))
                 button(if(rest)"Закончить отдых" else "Сбросить таймер подхода"){setTimer(0)}
             }
             end==0L && x.has("seconds")->button("Запустить таймер подхода",true){setTimer(System.currentTimeMillis()+1000L*x.n("seconds"))}
@@ -485,6 +492,11 @@ fun MainActivity.sessionScreen(){
         button("Продолжить без рюкзака"){
             day.put("pullKg",0).put("dropPack",true)
             store.save();render()
+        }
+    }
+    if(!rest && x.b("fast") && end>0 && plan.chapter && !plan.legacyDay(store.offset(plan))){
+        button("Перейти на шаг"){
+            day.put("done",i+1).put("end",System.currentTimeMillis()+30000L);store.save();render()
         }
     }
     if(!rest && x.s("name").startsWith("Заминка ·")){

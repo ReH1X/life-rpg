@@ -9,6 +9,7 @@ import kotlin.math.*
 
 fun MainActivity.craft(name:String,tint:Int=accent):View{
     val mark=when(name){
+        "Писательство"->return symbol("ui_pen",tint,6)
         "Шахматы"->"♟"
         "Иностранные языки"->"Eng"
         "Программирование"->"</>"
@@ -32,11 +33,11 @@ fun MainActivity.craft(name:String,tint:Int=accent):View{
 }
 fun MainActivity.radar(values:List<Int>){
     val v=object:View(this){
-        var zoom=values.max() in 1..10
+        var zoom=values.max() in 1..100
         val paint=Paint(Paint.ANTI_ALIAS_FLAG)
         val labels=listOf("Сила","Выносл.","Логика","Память","Внимание","Творч.","Ловкость","Дисц.")
         override fun onDraw(c:Canvas){
-            val limit=if(zoom)max(5,values.max().coerceAtMost(100)) else 100
+            val limit=if(zoom)max(5,values.max().coerceAtMost(1000)) else 1000
             val radius=min(width*.31f,height*.34f)
             c.translate(width/2f,height/2f)
             fun x(i:Int)=sin(i*Math.PI/4).toFloat()
@@ -65,7 +66,7 @@ fun MainActivity.radar(values:List<Int>){
                 c.drawCircle(length(i)*x(i),length(i)*y(i),dp(3).toFloat(),paint)
                 val tx=x(i)*width*.39f;val ty=y(i)*(radius+dp(22))
                 paint.color=ink;c.drawText(labels[i],tx,ty,paint)
-                paint.color=accent;c.drawText(values[i].coerceAtMost(100).toString(),tx,ty+paint.textSize*1.2f,paint)
+                paint.color=accent;c.drawText(values[i].coerceAtMost(1000).toString(),tx,ty+paint.textSize*1.2f,paint)
             }
         }
     }
@@ -73,10 +74,10 @@ fun MainActivity.radar(values:List<Int>){
         v.contentDescription="Диаграмма характеристик"
         attach(v,dp(264))
         val controls=row()
-        fun scaleLabel()=if(v.zoom)"Шкала 0–${max(5,values.max().coerceAtMost(100))}" else "Шкала 0–100"
+        fun scaleLabel()=if(v.zoom)"Шкала 0–${max(5,values.max().coerceAtMost(1000))}" else "Шкала 0–1000"
         val scale=words(scaleLabel(),14,accent,true).apply{gravity=Gravity.CENTER}
         val more=words("Подробнее",15,surface,true).apply{gravity=Gravity.CENTER}
-        fun describe(){scale.contentDescription=if(v.zoom)"Показать шкалу 0–100" else "Приблизить"}
+        fun describe(){scale.contentDescription=if(v.zoom)"Показать шкалу 0–1000" else "Приблизить"}
         describe()
         touch(scale,mix(surface,accent,.09f),12){
             v.zoom=!v.zoom;scale.text=scaleLabel();describe();v.invalidate()
@@ -89,7 +90,7 @@ fun MainActivity.radar(values:List<Int>){
 }
 
 private fun MainActivity.showTraits(values:List<Int>){
-    val tips=listOf("Силовая тренировка +2","Цель шагов и тренировка +1 каждая","Шахматный квест +1","Цель чтения +1","Цель чтения и квест +1 каждый","Книжный квест +2","Книжный квест и силовая тренировка +1 каждый","Обе цели дня, тренировка и квест +1 каждый")
+    val tips=listOf("Силовая тренировка +2","Цель шагов и тренировка +1 каждая","Квест по шахматам или программированию +1","Цель чтения или языковой квест +1","Цель чтения и квест +1 каждый","Книжный или писательский квест +2, час свободного письма +1","Книжный квест и силовая тренировка +1 каждый","Обе цели дня, тренировка и квест +1 каждый")
     val dialog=Dialog(this)
     dialog.requestWindowFeature(android.view.Window.FEATURE_NO_TITLE)
     val card=LinearLayout(this).apply{
@@ -105,10 +106,10 @@ private fun MainActivity.showTraits(values:List<Int>){
     val list=LinearLayout(this).apply{orientation=LinearLayout.VERTICAL}
     var last:android.view.View?=null
     listOf("Сила","Выносливость","Логика","Память","Внимание","Творчество","Ловкость","Дисциплина").forEachIndexed{i,name->
-        val value=values[i].coerceIn(0,100)
+        val value=values[i].coerceIn(0,1000)
         val line=row().apply{minimumHeight=dp(48);setPadding(dp(10),0,dp(10),0)}
         line.put(words(name,15,ink,true),stretch=true)
-        line.put(words("$value / 100",14,accent,true),left=dp(5))
+        line.put(words("$value / 1000",14,accent,true),left=dp(5))
         val tip=words(tips[i],14,muted).apply{
             setPadding(dp(10),dp(6),dp(10),dp(10));visibility=View.GONE
         }

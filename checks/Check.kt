@@ -34,9 +34,10 @@ fun main() {
     val chess=skill(asset("chess.lrskill"))
     val book=skill(asset("bookcraft.lrskill"))
     val courses=Arr(asset("catalog.json").decodeToString()).rows()+listOf(chess,book)
-    check(courses.size==14)
-    check(courses.sumOf{it.modules().size}==76)
-    check(courses.sumOf{it.quests().size}==350)
+    check(courses.size==15)
+    check(courses.sumOf{it.modules().size}==87)
+    check(courses.sumOf{it.quests().size}==397)
+    checkNewFeatures(courses,asset("terms.txt").decodeToString())
     val examples=Obj(asset("explanations.json").decodeToString())
     var explained=0
     for(course in courses){
@@ -63,11 +64,11 @@ fun main() {
         }
         check(qs.none{availableQuest(it,state)})
     }
-    check(explained==350)
+    check(explained==397)
     val imported=Obj().put("action","Sample").put("details","More").put("after",Arr().put("first"))
     check(instruction(imported)=="Sample" && questExplanation("custom",imported,examples)=="More")
     check(!availableQuest(imported,Obj()) && availableQuest(imported,Obj().put("done:first",true)))
-    println("OK: 350 instructions, explanations, prerequisites, completion, imported details")
+    println("OK: 397 instructions, explanations, prerequisites, completion, imported details")
     check(chess.quests().planned()==12000 && book.quests().planned()==1800)
     for(q in chess.quests()){
         val positions=q.obj("chess").arr("steps").rows()
@@ -167,7 +168,7 @@ fun main() {
     val diary=Arr().put(serving(dish,"0,5")).put(Arr(listOf("","Обед","",500,30,10,40)))
     check((0..3).map{mealTotal(diary,it)}==listOf(806,48,26,63))
     for(value in listOf("0","-1","","1.2.3"))check(runCatching{serving(dish,value)}.isFailure)
-    println("OK: 14 courses, 76 modules, 350 quests, chess positions, 365 days, 260 sessions, 12 recipes")
+    println("OK: 15 courses, 87 modules, 397 quests, chess positions, 365 days, 260 sessions, 12 recipes")
 }
 
 private fun checkChapter(atlas:Obj){
@@ -181,10 +182,20 @@ private fun checkChapter(atlas:Obj){
         check(chapterStart(today,d)=="2027-01-03")
     }
     check(Obj(plan.toString()).put("until","2027-01-05").size==3)
-    check(chapterWeeks.map{it.level}==listOf("Лёгкая","Лёгкая","Средняя","Средняя","Средняя","Средняя","Разгрузка","Тяжёлая"))
+    check(chapterWeeks.map{it.level}==listOf("Лёгкая","Лёгкая","Средняя","Средняя","Средняя","Средняя","Тяжёлая","Разгрузка"))
     val kg=Obj().put("pullKg",1).put("rowKg",5).put("bridgeKg",3)
     for(i in listOf(-1,56,364))check(runCatching{chapterDay(i,false,kg)}.isFailure)
     check(hasStart("Подтягивания с рюкзаком"))
+    for(d in listOf(Obj(),Obj().put("done",28),Obj().put("end",1),Obj().put("workout",true),Obj().put("sick",true))){
+        val old=Obj(plan.toString()).apply{remove("v6From")}
+        val before=d.toString()
+        old.setCutover(8,d);old.setCutover(28,d)
+        check(d.toString()==before && old.legacyDay(7) && !old.legacyDay(9))
+        check(old.legacyDay(8)==(d.length()!=0))
+        val prior=chapterDay(7,false,kg,old.legacyDay(7)).arr("adjusted").rows()
+        check(prior.any{it.s("move")=="Опускание пятки лёжа"} && prior.none{it.s("move")==LOOP})
+        check(prior.filter{it.b("recover")}.all{it.n("seconds")==60})
+    }
     val seen=mutableSetOf<String>()
     for(lite in listOf(false,true))for(weights in listOf(Obj(),kg)){
         val rows=(0 until 56).map{chapterDay(it,lite,weights)}
@@ -202,12 +213,27 @@ private fun checkChapter(atlas:Obj){
             check(xs.count{it.s("name").startsWith("Заминка ·")}==1)
             val actual=xs.flatMap{x->List(x.n("sets")){x}}
             val seconds=actual.mapIndexed{j,x->
-                val work=x.n("seconds")+x.n("reps")*(if(x.s("move")=="Опускание пятки лёжа")5 else 4)*(if(x.b("each"))2 else 1)
+                val work=x.n("seconds")+x.n("reps")*(if(x.s("move")==CORE)5 else 4)*(if(x.b("each"))2 else 1)
                 work+if(j==actual.lastIndex)0 else x.n("rest")
             }.sum()
             check(day.n("minutes")==((seconds+30)/60))
             duration.add(day.n("minutes"))
-            check(day.n("minutes") in (if(lite)25..40 else if(i/7==6)40..53 else 55..65))
+            val active=!lite && i/7!=7
+            check(xs.none{it.s("move")=="Опускание пятки лёжа" || it.s("move")=="Бокс с шагом"})
+            check(xs.filter{it.b("recover")}.all{it.n("seconds")==30})
+            for((j,x) in xs.withIndex())if(x.b("fast")){
+                check(active && x.s("move") in listOf(RUN_BOX,SKATE,QUICK))
+                check(x.n("seconds")==chapterWeeks[i/7].work && xs[j+1].b("recover"))
+            }
+            if(i%7==0){
+                val leg=xs.single{it.s("move")==CORE}
+                check(leg.b("each") && leg.n("reps")==if(active)10 else 6)
+            }
+            if(active && i%7 in listOf(0,2,4)){
+                check(xs.single{it.s("move")==LOOP}.n("sets")==2)
+                check(xs.count{it.b("fast")}==9)
+            }
+            check(day.n("minutes") in (if(lite)25..40 else if(i/7==7)40..53 else 54..69)){"Day $i lite $lite minutes "+day.n("minutes")}
             for((j,x) in xs.withIndex()){
                 val pose=poseKey(x)
                 seen.add(pose)
@@ -220,22 +246,88 @@ private fun checkChapter(atlas:Obj){
             }
             if(i%7 in listOf(0,4)){
                 val pull=xs.first{!it.b("warm")}
-                val loaded=i%7==0 && !lite && i/7!=6 && weights.has("pullKg")
+                val loaded=i%7==0 && !lite && i/7!=7 && weights.has("pullKg")
                 check(pull.s("move")=="Подтягивания" && (pull.n("kg")==1)==loaded)
                 if(loaded){
-                    check(pull.n("reps")==listOf(3,4,5,4,5,5,4,6)[i/7] && pull.n("sets")==listOf(3,3,3,4,4,4,2,4)[i/7])
+                    check(pull.n("reps")==listOf(3,4,5,4,5,5,6,4)[i/7] && pull.n("sets")==listOf(3,3,3,4,4,4,4,2)[i/7])
                     check(poseKey(pull)=="Подтягивания с рюкзаком")
                 }
                 check(chapterSummary(i/7,weights.n("pullKg")).contains("Турник"))
             }
-            if(i%7==5 && !lite && i/7!=6){
+            if(i%7==5 && !lite && i/7!=7){
                 val fast=xs.filter{it.s("section")=="Интервалы" && it.b("fast") && it.n("seconds")==chapterWeeks[i/7].work}
-                check(fast.size==15)
+                check(fast.size==18)
             }
         }
         check(duration.size==40)
+        if(!lite)println("Weekly estimates: $duration")
         if(!lite)check(duration.average() in 57.0..63.0)
         println("Chapter 1: ${duration.size} sessions, easy=$lite, load=${weights.n("pullKg")}, mean=${duration.average()}")
     }
     println("OK: 56 days, 4 variants, 600s warm-ups, rests, timing, timers, ${seen.size} poses, recovery, archive")
+}
+
+private fun checkNewFeatures(courses:List<Obj>,text:String){
+    val dictionary=terms(text)
+    check(courses.all{dictionary.getValue(it.s("id")).size>=5})
+    check(dictionary.getValue(CODE).size>=40)
+    for((k,branches) in mapOf(CODE to listOf("py","cpp","java","js","kotlin"),LANG to listOf("en","ja"))){
+        val pack=courses.single{it.s("id")==k}
+        for(id in branches)check(pack.modules().getValue(id).count{availableQuest(it,Obj())}==1)
+        val old=Obj(pack.toString()).put("version","1.0.0")
+        for(id in old.obj("quests").keysList().filterNot{it.startsWith("unit")})old.obj("quests").remove(id)
+        old.obj("quests").obj("unit1_1").put("day",1)
+        check(sameBaseCourse(old,pack))
+        val state=Obj().put("time:unit1_1",123).put("done:unit1_1",true)
+        check(pack.quests().actual(state)==123 && !availableQuest(pack.obj("quests").obj("unit1_1"),state))
+        old.obj("quests").obj("unit1_1").put("title","Мой курс")
+        check(!sameBaseCourse(old,pack))
+    }
+    val day="2027-01-03"
+    val writer=Obj()
+    writer.logWriting(day,12,100);writer.logWriting(day,48,900)
+    check(writer.n("words")==1000 && writer.n("day:$day")==60 && writer.n("freeTotal")==60)
+    check(runCatching{writer.logWriting(day,1440,0)}.isFailure)
+    val profile=Obj().put("days",Obj()).put("courses",Obj().put(WRITING,writer))
+    val stats=progress(profile,mapOf(WRITING to courses.single{it.s("id")==WRITING}),day)
+    check(stats.metrics["writing"]==60 && stats.values[5]==1)
+    check(profile.unlock(stats.metrics).isEmpty() && profile.awardPoints==5)
+    check(ladders.all{it.goals.size==7 && it.goals==it.goals.sorted() && it.finalPoints in listOf(90,100)})
+    val full=ladders.associate{it.key to it.goals.last()}
+    check(profile.unlock(full).size==48)
+    val total=ladders.sumOf{180+it.finalPoints}
+    check(profile.awardPoints==total)
+    check(profile.unlock(emptyMap()).isEmpty() && Obj(profile.toString()).unlock(full).isEmpty() && profile.awardPoints==total)
+    writer.put("freeTotal",60060)
+    check(progress(profile,emptyMap(),day).values[5]==1000)
+    val geo=Geo(56.0,179.999)
+    val data=Obj()
+    val random=kotlin.random.Random(3)
+    val t=1000L
+    val h=3600000L
+    check(data.refreshGems(geo,t,random))
+    for(gem in Gem.values()){
+        val target=data.obj(gem.name).point()
+        val meters=geo.relative(target).meters
+        check(if(gem==Gem.COMMON)meters in 499.99..1000.01 else kotlin.math.abs(meters-gem.radius(random))<.01)
+        check(runCatching{data.collect(gem,geo,t,4f,1)}.isFailure)
+        check(runCatching{data.collect(gem,target,t,40f,1)}.isFailure)
+        check(runCatching{data.collect(gem,target,t,4f,31000)}.isFailure)
+        check(data.collect(gem,target,t,4f,1)==gem.reward)
+        check(runCatching{data.collect(gem,target,t,4f,1)}.isFailure)
+    }
+    check(data.n("balance")==21 && data.n("found")==3)
+    check(!data.refreshGems(geo,t+h-1,random) && data.refreshGems(geo,t+h,random))
+    check(!data.obj("COMMON").b("taken") && data.obj("RARE").b("taken"))
+    check(data.refreshGems(geo,t+h*5,random) && !data.obj("RARE").b("taken") && data.obj("LEGEND").b("taken"))
+    check(data.refreshGems(geo,t+h*24,random) && !data.obj("LEGEND").b("taken"))
+    val ranges=spans("5/15,10/15,15/19,21/40",10,30)
+    check(ranges==listOf(Span(10,19),Span(21,30)) && ranges.overlap(14,22)==6L)
+    val now=java.time.LocalDate.parse(day)
+    val history=(0..35).map{ScreenDay(now.minusDays(it.toLong()),if(it%2==0)200 else 100,180)}
+    val week=period(history,now,false)
+    check(week.length==7 && week.excess==80 && week.total==1100)
+    check(period(history,now,false,1).excess==60)
+    check(period(history,now,true).excess==40 && period(history,now,true,1).length==31)
+    println("OK: 15 glossaries, independent branches, upgrades, writing, stats, 49 milestones, 3 GPS cycles and calendar totals")
 }

@@ -108,7 +108,7 @@ private fun Context.canReadUsage():Boolean {
 
 private fun Context.scheduleUsage(enabled:Boolean){
     val jobs=getSystemService(JobScheduler::class.java)?:return
-    if(!enabled || !alerts()){
+    if(!enabled){
         jobs.cancel(ID)
         getSystemService(NotificationManager::class.java)?.cancel(ID)
     }else if(jobs.getPendingJob(ID)==null){
@@ -129,18 +129,32 @@ fun sample(c:Context):ScreenReading{
     return ScreenReading(Access.READY,used)
 }
 private fun readMinutes(c:Context):Int?{
-    val date=today()
     val now=System.currentTimeMillis()
-    var cursor=LocalDate.parse(date).atStartOfDay(MSK).toInstant().toEpochMilli()
+    val date=Instant.ofEpochMilli(now).atZone(MSK).toLocalDate()
+    val prefs=c.focusPrefs()
+    val from=LocalDate.parse(prefs.getString("firstLog",date.toString()))
+    val last=LocalDate.parse(prefs.getString("lastLog",date.toString()))
+    val start=maxOf(from,minOf(last,date),date.minusDays(2))
+    var cursor=start.ms()
     val events=c.getSystemService(UsageStatsManager::class.java)!!.queryEvents(cursor-86400000L,now)?:return null
     val e=UsageEvents.Event()
     var on=false
     var unlocked=false
     var seen=false
-    var sum=0L
+    val totals=mutableMapOf<LocalDate,Long>()
+    val deductions=mutableMapOf<LocalDate,List<Span>>()
     fun advance(t:Long){
-        if(on && unlocked && t>cursor) sum+=t-cursor
-        cursor=maxOf(cursor,t)
+        if(!seen){cursor=maxOf(cursor,t);return}
+        while(cursor<t){
+            val day=Instant.ofEpochMilli(cursor).atZone(MSK).toLocalDate()
+            val until=minOf(t,day.plusDays(1).ms())
+            val exclusions=deductions.getOrPut(day){
+                spans(prefs.getString("coach:$day","").orEmpty(),day.ms(),day.plusDays(1).ms())
+            }
+            val net=if(on && unlocked)until-cursor-exclusions.overlap(cursor,until) else 0L
+            totals[day]=(totals[day]?:0L)+net
+            cursor=until
+        }
     }
     while(events.getNextEvent(e)){
         advance(e.timeStamp)
@@ -156,7 +170,15 @@ private fun readMinutes(c:Context):Int?{
     }
     if(!seen)return null
     advance(now)
-    return (sum/60000).toInt()
+    val edit=prefs.edit().putString("lastLog",date.toString())
+    if(!prefs.contains("firstLog"))edit.putString("firstLog",date.toString())
+    for((day,ms) in totals){
+        val minutes=(ms/60000).toInt()
+        edit.putInt("net:$day",minutes)
+        if(!prefs.contains("limit:$day"))edit.putInt("limit:$day",prefs.getInt("base",180))
+    }
+    edit.apply()
+    return ((totals[date]?:0L)/60000).toInt()
 }
 private fun notifyLimit(c:Context,used:Int){
     val date=today()
@@ -175,6 +197,7 @@ private fun notifyLimit(c:Context,used:Int){
 
 fun MainActivity.refreshUsage(){
     handler.removeCallbacks(refresh);handler.postDelayed(refresh,60000)
+    markCoach(true)
     val requestId=++usageRequest
     val date=store.date
     worker.execute{
@@ -202,7 +225,7 @@ fun usageSummary(total:Int,bonus:Int,reading:ScreenReading,manual:Int?):String{
 fun MainActivity.updateUsage(){
     val bonus=store.rewards().size
     updateDashboard?.invoke()
-    usage?.text=usageSummary(store.base+bonus*60,bonus,screenReading,day.optInt(MANUAL,-1).takeIf{it in 0..1440})
+    usage?.text=usageSummary(store.base+bonus*60,bonus,screenReading,manualMinutes())
 }
 
 private fun MainActivity.openSettings(vararg choices:Intent){
@@ -234,7 +257,7 @@ private fun MainActivity.accessHelp(){
 private fun MainActivity.manualUsage(){
     title("Экранное время за сегодня")
     box{
-        hint("Перенеси итог из статистики телефона за сегодня. Запись заменяет предыдущую. Данные Android имеют приоритет. Вручную время не растёт, фоновые предупреждения по нему не приходят.")
+        hint("Введи полный итог телефона за сегодня. Время с открытым тренером вычтется автоматически. Запись заменяет предыдущую. Данные Android имеют приоритет. Вручную время не растёт, фоновые предупреждения по нему не приходят.")
         val n=day.optInt(MANUAL,-1)
         val h=input("Часы",if(n<0)"" else (n/60).toString())
         val m=input("Минуты",if(n<0)"" else (n%60).toString())
@@ -242,7 +265,9 @@ private fun MainActivity.manualUsage(){
             require(h.text.isNotBlank() || m.text.isNotBlank()){"Введи часы или минуты"}
             val total=(if(h.text.isBlank())0 else h.num(24)*60)+(if(m.text.isBlank())0 else m.num(59))
             require(total<=1440){"В сутках 24 часа"}
-            day.put(MANUAL,total);store.save();back()
+            val from=LocalDate.parse(store.date).ms()
+            val ignored=spans(focusPrefs().getString("coach:${store.date}","").orEmpty(),from,System.currentTimeMillis()).sumOf{it.end-it.start}
+            day.put(MANUAL,total).put("manualCoach",(ignored/60000).toInt());store.save();back()
         }
         if(n>=0)button("Удалить ручную запись"){day.remove(MANUAL);store.save();back()}
         hint("Новый день начинается в 00:00 МСК.")
@@ -251,10 +276,11 @@ private fun MainActivity.manualUsage(){
 fun MainActivity.focus(){
     questBar("Экранное время"){go(true){
         questBar("Как считается время")
-        box{text("Учитывается разблокированный экран. Проверка в фоне примерно каждые 15 минут. Телефон остаётся доступен, данные хранятся на устройстве.")}
+        box{text("Учитывается разблокированный экран. Время активной тренировки на экране тренера исключается. Если свернуть приложение или выйти из занятия, учёт возобновится. Проверка в фоне примерно каждые 15 минут. Телефон остаётся доступен, данные хранятся на устройстве.")}
         box{text("По часу за цели чтения, шагов, тренировку и 60 минут каждого выбранного навыка. Сброс в 00:00 МСК.")}
     }}
     panel{usage=text("",15);updateUsage()}
+    menuRow("Итоги времени","ui_chart",subtitle="Неделя · месяц · по дням"){go(true){timeReport()}}
     val groups=Sections(this)
     val rewards=store.rewards()
     groups.add("Бонусы за сегодня","ui_coin","+${rewards.size} ч"){

@@ -86,7 +86,14 @@ fun MainActivity.todayPage(){
     val header=line()
     header.place(label("Сегодня",25,ink,true),grow=true)
     val date=LocalDate.parse(store.date).format(DateTimeFormatter.ofPattern("d MMMM",Locale("ru")))
-    header.place(label(date,14,muted))
+    val gems=line()
+    gems.contentDescription="Карта кристаллов · ${p.crystals}"
+    gems.setPadding(dp(7),dp(5),dp(7),dp(5))
+    gems.place(icon("gem",accent),dp(18),dp(18))
+    gems.place(label(p.crystals.toString(),13,accent,true),left=4)
+    touch(gems,questFill,16){go(true){map.show()}}
+    if(!narrow)header.place(label(date,13,muted))
+    header.place(gems,h=dp(40),left=7)
     val settings=icon("goals",accent,13)
     settings.importantForAccessibility=View.IMPORTANT_FOR_ACCESSIBILITY_YES
     settings.contentDescription="Дневные цели"
@@ -169,7 +176,7 @@ fun MainActivity.todayPage(){
         walk(day.stepTotal())
         val bonus=store.rewards().size
         val total=store.base+bonus*60
-        val used=screenReading.used?:day.optInt(MANUAL,-1).takeIf{it in 0..1440}
+        val used=screenReading.used?:manualMinutes()
         extra.visibility=if(bonus==0)View.GONE else View.VISIBLE
         extra.text="+$bonus ч"
         balance.textSize=if(used==null)20f else if(narrow)26f else 30f
@@ -179,6 +186,10 @@ fun MainActivity.todayPage(){
             Access.UNSUPPORTED->"Ввести время"
             else->"Нет данных"
         }else briefTime(kotlin.math.abs(total-used))
+        val over=used!=null && used>total
+        if(over)balance.text="+ "+briefTime(used!!-total)
+        balance.setTextColor(if(over)overColor else accent)
+        caption.setTextColor(if(over)overColor else muted)
         caption.text=when{
             used==null->""
             used>total->"сверх лимита"

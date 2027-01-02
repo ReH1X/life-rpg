@@ -103,7 +103,7 @@ fun MainActivity.previewSkill(pack:Obj)=openCourse(pack.s("id"),pack)
 
 fun MainActivity.chooseSkill(){
     title("Добавить навык")
-    val saved=store.packs.filterKeys{it !in store.pins && store.next(it)!=null}
+    val saved=store.packs.filterKeys{it !in store.pins && store.hasPractice(it)}
     if(saved.isNotEmpty()){
 
         for((k,pack) in saved)libraryRow(pack.s("title"),""){store.select(k);root(0)}

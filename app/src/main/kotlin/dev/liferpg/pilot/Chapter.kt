@@ -9,7 +9,7 @@ data class Week(
     val squat:Int, val press:Int, val split:Int, val row:Int, val bridge:Int,
     val calves:Int, val hold:Int, val side:Int, val work:Int, val theme:String
 )
-val chapterWeeks=listOf(
+private val originalWeeks=listOf(
     // effort, reserve, weighted sets/reps, bodyweight, squat, press, split, row, bridge, calves, holds, interval
     Week("Лёгкая",  5,4, 3,3,5, 10, 9, 7, 8,10,15,30,20,25,"Подбери сопротивление. Запиши чистые повторы первого подхода и запас."),
     Week("Лёгкая",  6,4, 3,4,5, 11,10, 8, 8,11,16,30,20,30,"Сохрани вес. Прибавь повторы, сохраняя скорость и амплитуду."),
@@ -20,7 +20,15 @@ val chapterWeeks=listOf(
     Week("Разгрузка",5,4,2,4,4,  9, 8, 6, 8,10,12,25,15,20,"Сними груз, сократи подходы. Ускорения замени спокойным шагом."),
     Week("Тяжёлая", 8,2, 4,6,8, 14,12,10,10,14,20,45,35,55,"Повтори условия первой недели. Запиши фактические повторы, вес, запас и ощущения. До отказа не иди.")
 )
-fun chapterPlan(start:String)=Obj().put("annual",1).put("chapter",1).put("title",CHAPTER_TITLE).put("start",start)
+val chapterWeeks=(originalWeeks.take(6)+originalWeeks[7]+originalWeeks[6]).mapIndexed{i,week->
+    week.copy(work=listOf(30,32,35,38,40,42,45,0)[i])
+}
+fun Obj.legacyDay(i:Int)=i<optInt("v6From",CHAPTER_DAYS)
+fun Obj.setCutover(offset:Int,d:Obj){
+    if(chapter && !has("v6From"))put("v6From",(offset+if(d.engaged() || d.b("sick"))1 else 0).coerceIn(0,CHAPTER_DAYS))
+}
+fun Obj.weekAt(i:Int)=if(legacyDay(i))originalWeeks[i/7] else chapterWeeks[i/7]
+fun chapterPlan(start:String)=Obj().put("v6From",0).put("annual",1).put("chapter",1).put("title",CHAPTER_TITLE).put("start",start)
 val Obj.chapter get()=built && n("chapter")==1
 fun Obj.engaged()=n("done")>0 || optLong("end")!=0L || b("workout")
 fun chapterStart(date:String,d:Obj)=java.time.LocalDate.parse(date)
@@ -41,10 +49,25 @@ private const val STEP="Приставной шаг"
 private const val BOX="Бокс с шагом"
 private const val MARCH="Ходьба на месте"
 
+const val CORE="Выпрямление ноги лёжа"
+const val RUN_BOX="Бег на месте с ударами"
+const val QUICK="Быстрые стопы"
+const val SKATE="Конькобежец без прыжка"
+const val LOOP="Боковой шаг с резиной"
+const val CURL="Бег с захлёстом"
+const val JOG="Лёгкий бег на месте"
+
 fun Obj.addChapterAtlas(){
     fun card(name:String,muscles:String,how:String,tip:String){
         put(name,Arr(listOf(-1,muscles,how,tip)))
     }
+    card(CORE,"Пресс и стабилизаторы корпуса","Ляг на спину. Подними согнутые ноги, бёдра вертикально. На выдохе выпрями одну ногу и удержи над полом 3 секунды. Верни её, затем смени сторону. Одна пара — левая и правая.","Сохраняй поясницу неподвижной. При прогибе подними ногу выше или согни колено. При боли остановись.")
+    card(RUN_BOX,"Плечи, корпус, бёдра и голени","Лёгкий бег на месте. Правая нога поднимается — левая рука делает прямой удар в воздух. Верни кулак к щеке, поменяй стороны. Ускоряй частоту ног, без силовых ударов.","Кисть прямая, локоть остаётся немного согнутым. Не бери груз. Без прыжка — быстрый марш с теми же ударами.")
+    card(QUICK,"Икры, бёдра и координация","Чуть согни колени, таз отведи назад. Поочерёдно отрывай стопы на несколько сантиметров. Ускоряй смену опоры, не топай.","Если тяжело, выпрямись и перейди на активный шаг.")
+    card(SKATE,"Ягодичные и боковая поверхность бедра","Широко шагни в сторону, отведи таз назад. Второй ногой коснись пола позади. Перенеси вес в другую сторону. Держи колено над стопой.","Без прыжков. Уменьши глубину и ширину шага, если теряешь равновесие.")
+    card(LOOP,"Средняя ягодичная и мышцы бедра","Надень лёгкую замкнутую резину чуть выше коленей. Неглубоко присядь, сделай два шага вправо и два влево, не сводя колени. Держи натяжение.","Если нет готовой петли, работай без неё с паузой в полуприседе. Перед бегом сними резину. Не связывай стопы.")
+    card(CURL,"Задняя поверхность бедра и голени","Мягко беги на месте. По очереди направляй пятки к ягодицам, сохраняя корпус вертикально. Руки двигаются в такт.","Лёгкий вариант — сгибай ноги поочерёдно в шаге.")
+    card(JOG,"Ноги и сердечно-сосудистая система","Мягко беги на месте короткими шагами. Держи разговорный темп. Расслабь плечи.","При дискомфорте перейди на ходьбу без прыжков.")
     card(PRESS,"Грудь, трицепсы, плечи","Опора под плечами или чуть шире. Удерживай корпус прямым. Сгибай локти по диагонали назад, затем оттолкнись всем телом.","Можно с колен. При ограничении движения кисти выбери жим резины с прямым запястьем. При боли остановись.")
     card(BAND_PRESS,"Грудь, трицепсы, плечи","Проведи середину целой резины за спиной ниже лопаток. Держи концы у груди. На выдохе плавно выжми руки вперёд. Медленно вернись.","Резина не должна скользить к шее. Уменьши натяжение, если не удерживаешь кисти прямо.")
     card(BAND,"Задняя часть плеч, мышцы между лопатками","Возьми лёгкую резину обеими руками шире плеч. Держи перед грудью, локти мягкие. Плавно разведи руки, сведи лопатки и вернись без рывка.","Проверь целостность резины. Для облегчения возьмись шире.")
@@ -61,28 +84,30 @@ fun Obj.addChapterAtlas(){
     card("Бодрый шаг","Бёдра и голени","Иди на месте, постепенно увеличивая частоту шага. Работай согнутыми руками.","Не задерживай дыхание.")
 }
 
-fun chapterSummary(w:Int,pack:Int):String {
-    val v=chapterWeeks[w]
-    val kg=if(w==6)0 else pack
+fun chapterSummary(w:Int,pack:Int,old:Boolean=false):String {
+    val v=if(old)originalWeeks[w] else chapterWeeks[w]
+    val deload=if(old)6 else 7
+    val kg=if(w==deload)0 else pack
     return listOf(v.theme,
         "Усилие до ${v.effort}/10 · запас от ${v.reserve} повт.",
-        "Турник · ${v.pullSets} × ${v.pull+if(kg==0 && w!=6)2 else 0} · "+if(kg>0)"+$kg кг" else "свой вес",
-        "Второй день на турнике · ${if(w==6)2 else 3} × ${v.technique} без груза",
-        "Присед · ${if(w==6)2 else 3} × ${v.squat}",
-        "Тяга · ${if(w==6)2 else 3} × ${v.row} на руку",
-        if(w==6)"Ровная ходьба без ускорений" else "Интервалы · ${v.work} с быстро / ${90-v.work} с легко"
+        "Турник · ${v.pullSets} × ${v.pull+if(kg==0 && w!=deload)2 else 0} · "+if(kg>0)"+$kg кг" else "свой вес",
+        "Второй день на турнике · ${if(w==deload)2 else 3} × ${v.technique} без груза",
+        "Присед · ${if(w==deload)2 else 3} × ${v.squat}",
+        "Тяга · ${if(w==deload)2 else 3} × ${v.row} на руку",
+        if(w==deload)"Ровная ходьба без ускорений" else "Интервалы · ${v.work} с быстро / ${if(old)90-v.work else 30} с легко"
     ).joinToString("\n\n")
 }
 
-fun chapterDay(index:Int,gentle:Boolean,weights:Obj):Obj{
+fun chapterDay(index:Int,gentle:Boolean,weights:Obj,old:Boolean=false):Obj{
     require(index in 0 until CHAPTER_DAYS)
     val week=index/7
     val day=index%7
     val titles=listOf("Турник и ноги","Кардио и баланс","Тяга и жим","Восстановление","Силовые круги","Интервалы","Отдых")
     val result=Obj().put("title",titles[day]).put("adjusted",Arr())
     if(day==3 || day==6)return result.put("note","Свободный день. Прогулка по самочувствию.")
-    val reduced=gentle || week==6
-    val v=chapterWeeks[if(gentle)6 else week]
+    val deload=if(old)6 else 7
+    val reduced=gentle || week==deload
+    val v=(if(old)originalWeeks else chapterWeeks)[if(gentle)deload else week]
     val sets=if(gentle)1 else if(reduced)2 else 3
     val pairs=if(reduced)1 else 2
     val pullKg=if(reduced)0 else weights.n("pullKg").coerceIn(0,5)
@@ -160,7 +185,17 @@ fun chapterDay(index:Int,gentle:Boolean,weights:Obj):Obj{
     }
     fun slow(s:Int)=timed("Спокойная ходьба",s,"Шагай на месте. Расслабь руки и восстанови дыхание.",MARCH).put("recover",true)
     fun aerobic(rounds:Int,seconds:Int){
-        val cues=listOf(MARCH to "Энергично шагай на месте, двигай согнутыми руками.",
+        val cues=if(!old && !reduced)listOf(
+            JOG to "Мягко беги короткими шагами. Можно говорить фразами.",
+            SKATE to "Широкий шаг в сторону, вторая стопа касается пола позади. Меняй стороны.",
+            CURL to "В лёгком беге по очереди поднимай пятки к ягодицам.",
+            MARCH to "Активно шагай на месте. Руки в ритм, дыхание ровное."
+        )else if(!old)listOf(
+            MARCH to "Пройдись в разговорном темпе, расслабь плечи.",
+            "Пятки вперёд" to "По очереди выставляй пятки перед собой, подтягивай носок.",
+            SKATE to "Шагай плавно в стороны, ставь носок сзади, не приседай глубоко.",
+            "Лопатки" to "Шагай на месте и мягко своди лопатки. Дыхание свободное."
+        )else listOf(MARCH to "Энергично шагай на месте, двигай согнутыми руками.",
             STEP to "Два шага в каждую сторону. Мягко согни колени, подключи руки.",
             BOX to "На каждый шаг плавно выпрямляй противоположную руку, локоть мягкий.",
             KNEE to "Поднимай колени по очереди к ладоням. Сохраняй прямой корпус.")
@@ -170,13 +205,17 @@ fun chapterDay(index:Int,gentle:Boolean,weights:Obj):Obj{
     }
     fun intervals(rounds:Int){
         repeat(rounds){i->
-            val (key,cue)=when(i%3){
+            val (key,cue)=if(!old)when(i%3){
+                0->RUN_BOX to "Ускорь бег. Правое колено вверх — левый кулак вперёд. Сразу смени стороны. Локти мягкие."
+                1->QUICK to "Слегка присядь. Как можно чаще меняй опорную стопу, шаги короткие и тихие."
+                else->SKATE to "Быстро переноси вес с ноги на ногу широкими шагами. Таз назад, без прыжка."
+            }else when(i%3){
                 0->KNEE to "Чаще поднимай колени к ладоням, без прыжков."
                 1->STEP to "Ускорь шаг из стороны в сторону. Сохрани мягкие колени."
                 else->BOX to "Частые шаги с короткими ударами вперёд. Локти слегка согнуты."
             }
             timed(key,v.work,cue).put("fast",true)
-            slow(90-v.work)
+            slow(if(old)90-v.work else 30)
         }
     }
     when(day){
@@ -187,7 +226,8 @@ fun chapterDay(index:Int,gentle:Boolean,weights:Obj):Obj{
             bridge(sets)
             calf(pairs)
             timed(SIDE,v.side,"Локоть под плечом. Подними таз. Выпрямись в линию от головы до стоп или колен.",n=2*pairs,rest=15).put("paired",true)
-            reps("Опускание пятки лёжа",pairs,if(reduced)7 else v.row+2,"На каждую ногу. Опускай пятку 3 с, задержи над полом на 1 с. Поясница неподвижна.",30).put("each",true)
+            if(!old)reps(CORE,pairs,if(reduced)6 else 10,"По очереди выпрямляй ногу. Держи 3 с над полом, верни и смени ногу. Повторы на каждую сторону.",30).put("each",true)
+            else reps("Опускание пятки лёжа",pairs,if(reduced)7 else v.row+2,"На каждую ногу. Опускай пятку 3 с, задержи над полом на 1 с. Поясница неподвижна.",30).put("each",true)
         }
         1->{
             section="Ровный темп"
@@ -219,21 +259,25 @@ fun chapterDay(index:Int,gentle:Boolean,weights:Obj):Obj{
             flow{
                 if(reduced)aerobic(if(gentle)2 else 4,120)
                 else repeat(3){
-                    aerobic(1,100)
-                    intervals(5)
+                    aerobic(1,if(old)100 else 110)
+                    intervals(if(old)5 else 6)
                 }
             }
         }
     }
     if(day==0 || day==2 || day==4){
+        if(!reduced && !old){
+            section="Резина"
+            timed(LOOP,30+week*2,"Петля выше колен. В полуприседе по два шага в каждую сторону. Без петли — с паузой внизу.",n=2,rest=20)
+        }
         section="Финиш"
         flow{
             if(reduced)aerobic(1,if(gentle)60 else 120)
-            else intervals(if(week<3)8 else 7)
+            else intervals(if(old){if(week<3)8 else 7}else 9)
         }
     }
     section="Заминка"
-    timed("Заминка",180,"Ходьба на месте. Постепенно замедляй шаг до спокойного дыхания.",MARCH)
+    timed("Заминка",180,if(old)"Ходьба на месте. Постепенно замедляй шаг до спокойного дыхания." else "Ходьба на месте. Замедляй шаг до свободного дыхания. Если нужно, продолжи дольше.",MARCH)
     fun stretch(key:String,cue:String){
         timed(key,30,cue,n=2).put("sides",true)
     }

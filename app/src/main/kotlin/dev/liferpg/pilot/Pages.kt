@@ -1,6 +1,5 @@
 package dev.liferpg.pilot
 
-import java.time.LocalDate
 import kotlin.math.*
 
 fun MainActivity.readingPage(){
@@ -74,34 +73,12 @@ fun MainActivity.dailyGoals(){
 }
 
 fun MainActivity.profile(){
-    var xp=0;var gold=0;var mins=0;var steps=0;var workouts=0;var strength=0
-    var read=0;var walk=0;var both=0;var streak=0;var best=0
-    var previous=LocalDate.MIN
-    val days=p.obj("days")
-    for(k in days.keysList().sorted().filter{it<=store.date}){
-        val d=days.obj(k)
-        val n=d.obj("books").let{o->o.keysList().sumOf{o.n(it)}}
-        val w=d.stepTotal()
-        mins+=n;steps+=w;xp+=n+w/250;gold+=n*2+w/125
-        val r=n>=d.arr("goals").getInt(0)
-        val m=w>=d.arr("goals").getInt(1)
-        if(r)read++
-        if(m)walk++
-        if(r&&m)both++
-        if(d.b("workout"))workouts++
-        if(d.b("strength"))strength++
-        if(d.b("complete")){
-            val date=LocalDate.parse(k)
-            streak=if(date==previous.plusDays(1))streak+1 else 1
-            best=max(best,streak);previous=date
-        }
-    }
-    if(previous.plusDays(1)<LocalDate.parse(store.date))streak=0
-    val counts=store.packs.mapValues{(k,v)->v.obj("quests").keysList().count{store.state(k).b("done:$it")}}
-    val books=counts[BOOK]?:0
-    val quests=counts.values.sum()
-    val values=listOf(strength*2,walk+workouts,counts[CHESS]?:0,read,read+quests,books*2,books+strength,both+workouts+quests)
-    xp+=workouts*30;gold+=workouts*50
+    val stats=store.progress
+    var xp=stats.xp
+    val gold=stats.gold
+    val streak=stats.streak
+    val best=stats.best
+    val values=stats.values
     var level=1
     fun cost(n:Int)=(if(n<=20)7500*8.0.pow((n-10)/10.0) else if(n<=100)60000*2.0.pow((n-20)/10.0) else 15360000*2.0.pow(n-100)).roundToInt()
     while(level<110 && xp>=cost(level+1)){xp-=cost(++level)}
@@ -142,30 +119,13 @@ fun MainActivity.profile(){
         attach(strip,-2)
     }
     radar(values)
-    menuRow("Достижения","ui_trophy"){
-        go(true){
-            questBar("Достижения")
-            val list=Sections(this)
-            fun badge(name:String,n:Int,vararg goals:Int){
-                val next=goals.firstOrNull{it>n}?:goals.last()
-                list.add(name,badge=if(n>=next)"✓" else "$n / $next"){
-                    panel{
-                        barLine(n,next)
-                        space(6)
-                        text(goals.joinToString("   "){if(n>=it)"✓ $it" else "○ $it"},15)
-                    }
-                }
-            }
-            badge("Первая сотня · минуты",mins,100);badge("Дальний путь · шаги",steps,100000)
-            badge("Первый финиш",workouts,1);badge("В ритме",workouts,10)
-            badge("Без пропусков",best,30,90,180,365,1000,2000,3650)
-        }
-    }
+    menuRow("Достижения","ui_trophy","${p.awardPoints} очк."){go(true){achievements()}}
     menuRow("Темы приложения","ui_palette"){
         go(true){
             questBar("Темы приложения")
             themes.forEachIndexed{i,name->menuRow(name,badge=if(i==p.n("theme"))"✓" else ""){p.put("theme",i);changed()}}
         }
     }
+    menuRow("Карта кристаллов","activity_gem",p.crystals.toString()){go(true){map.show()}}
     menuRow("Health Connect","glyph2"){go(true){health()}}
 }

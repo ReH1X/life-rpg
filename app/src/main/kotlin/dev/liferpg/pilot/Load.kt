@@ -125,8 +125,8 @@ fun annualDose(x:Obj,week:Int,easy:Boolean,weights:Obj):Obj{
 
 fun annualMinutes(items:List<Obj>):Int{
     val seconds=items.sumOf{x->
-        val both=x.s("move") in listOf("Тяга рюкзака с опорой","Присед в разножке","Опускание пятки лёжа")
-        val tempo=if(x.s("move")=="Опускание пятки лёжа")5 else 4
+        val both=x.b("each") || x.s("move") in listOf("Тяга рюкзака с опорой","Присед в разножке","Опускание пятки лёжа")
+        val tempo=if(x.s("move") in listOf(CORE,"Опускание пятки лёжа"))5 else 4
         (x.n("seconds")+x.n("reps")*tempo*(if(both)2 else 1)+x.n("rest"))*x.n("sets")
     }-items.last().n("rest")
     return (seconds+30)/60

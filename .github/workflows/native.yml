@@ -12,7 +12,7 @@ jobs:
       matrix:
         api: [34, 36]
     runs-on: ubuntu-latest
-    timeout-minutes: 16
+    timeout-minutes: 23
     steps:
       - uses: actions/checkout@v4
         with:
@@ -61,7 +61,7 @@ jobs:
             exit 1
           }
           tap() { find_ui "$1"; adb shell input tap "$X" "$Y"; }
-          adb install releases/LifeRPG-0.4.11.apk
+          adb install releases/LifeRPG-0.5.0.apk
           adb shell am start -W -n "$component"
           tap android.widget.EditText
           adb shell input text KotlinTester
@@ -69,20 +69,31 @@ jobs:
           find_ui 'Экранное время'
           if [[ "${{ matrix.api }}" == 36 ]]; then
             tap 'Спорт'
-            tap 'Домашняя программа'
+            tap 'Глава 1'
             tap 'Начать сегодня'
-            find_ui 'Ноги и жим'
+            find_ui 'Турник и ноги'
+            tap 'Навыки'
+            tap 'Программирование'
+            tap 'Добавить навык'
+            tap 'Программирование'
+            tap 'Справка'
+            tap 'Убрать из плана на сегодня'
           fi
           adb shell am force-stop "$pkg"
-          adb install -r releases/LifeRPG-0.5.0.apk
+          adb install -r releases/LifeRPG-0.6.0.apk
           adb shell am start -W -n "$component"
           find_ui 'Экранное время'
           tap 'Профиль'
           find_ui KotlinTester
           tap 'Справка'
-          find_ui 'LIFE RPG Native · 0.5.0'
+          find_ui 'LIFE RPG Native · 0.6.0'
           tap 'Назад'
           find_ui 'Диаграмма характеристик'
+          tap 'Достижения'
+          find_ui 'Очки достижений'
+          tap 'В ритме'
+          find_ui '+100 очк.'
+          tap 'Назад'
           tap 'Приблизить'
           tap 'Показать шкалу'
           tap 'Темы приложения'
@@ -97,6 +108,7 @@ jobs:
             grep -Fq "$stat" /tmp/view
           done
           adb exec-out screencap -p > traits.png
+          grep -Fq '/ 1000' /tmp/view
           tap 'Сила'
           find_ui 'Силовая тренировка'
           tap 'Закрыть'
@@ -105,6 +117,9 @@ jobs:
           if [[ "${{ matrix.api }}" == 34 ]]; then tap 'Классика'; else tap 'Хвойный лес'; fi
           tap 'Задания'
           find_ui 'Настроить доступ'
+          tap 'Карта кристаллов'
+          find_ui 'Включить поиск'
+          tap 'Назад'
           tap 'Ходьба'
           find_ui 'Health Connect'
           tap 'Добавить шаги'
@@ -145,6 +160,12 @@ jobs:
           tap 'Задания'
           find_ui 'Вручную 1 ч'
           find_ui '2 ч'
+          tap 'Экранное время'
+          tap 'Итоги времени'
+          find_ui 'Эта неделя'
+          find_ui 'Этот месяц'
+          find_ui 'На экране · 1 ч'
+          adb exec-out screencap -p > time.png
           adb shell am force-stop "$pkg"
           adb shell am start -W -n "$component"
           find_ui 'Вручную 1 ч'
@@ -193,6 +214,10 @@ jobs:
           tap 'Сохранить'
           find_ui 'Турник · +1 кг'
           tap 'Упражнения на сегодня'
+          tap 'text="Финиш"'
+          find_ui 'Бег на месте с ударами'
+          find_ui '30 с шагом'
+          adb exec-out screencap -p > intervals.png
           tap 'text="Сила"'
           tap 'text="Подтягивания"'
           find_ui 'Рюкзак +1 кг'
@@ -221,6 +246,25 @@ jobs:
           tap 'Атлас упражнений'
           tap 'Присед к стулу'
           find_ui 'Квадрицепсы'
+          tap 'Навыки'
+          tap 'Программирование'
+          find_ui 'Kotlin'
+          find_ui 'C++'
+          tap 'Python'
+          find_ui 'Часы в минуты'
+          tap 'Словарь'
+          find_ui 'Алгоритм'
+          tap 'Переменная'
+          find_ui 'pages = 12'
+          adb exec-out screencap -p > terms.png
+          tap 'Навыки'
+          tap 'Иностранные языки'
+          find_ui 'Японский'
+          find_ui 'Английский'
+          tap 'Навыки'
+          tap 'Писательство'
+          tap 'Словарь'
+          find_ui 'Логлайн'
           echo 'Chapter, backpack, silhouettes and rotation verified'
           tap 'Навыки'
           tap 'Шахматы'
@@ -367,11 +411,34 @@ jobs:
           find_ui 'Доска и фигуры'
           tap 'Доска и фигуры'
           find_ui 'Выполнено'
+          adb shell wm size 1080x2400
+          sleep 1
+          tap 'Профиль'
+          tap 'Достижения'
+          find_ui '5 очк.'
+          adb exec-out screencap -p > awards.png
+          tap 'Навыки'
+          tap 'Писательство'
+          tap 'Сохранить в библиотеку'
+          tap 'Работа над книгой'
+          tap android.widget.EditText
+          adb shell input text 60
+          tap 'Записать время'
+          find_ui '1 ч'
+          adb shell am force-stop "$pkg"
+          adb shell am start -W -n "$component"
+          tap 'Профиль'
+          tap 'Достижения'
+          find_ui '10 очк.'
           echo 'Native upgrade verified'
       - uses: actions/upload-artifact@v4
         with:
           name: tabs-${{ matrix.api }}
           path: |
+            time.png
+            terms.png
+            intervals.png
+            awards.png
             groups.png
             quest.png
             today.png

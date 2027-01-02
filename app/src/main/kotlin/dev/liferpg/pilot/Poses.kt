@@ -97,7 +97,16 @@ private val lowBridge=Pose("12 73","25 75 49 75","25 75 48 78|49 75 66 50 78 77 
 private val band=Pose("48 13",upright,feet+"|40 27 24 30 8 30|56 27 72 30 88 30","8 30 88 30","27 44 10 44|69 44 86 44")
 private val hanging=Pose("48 32","48 44 48 62","40 44 31 31 22 17|56 44 65 31 74 17|44 62 41 75 41 89 35 91|52 62 55 75 55 89 61 91","9 16 87 16")
 private val pullTop=Pose("48 10","48 22 48 40","40 22 26 38 22 17|56 22 70 38 74 17|44 40 41 53 41 67 35 69|52 40 55 53 55 67 61 69","9 16 87 16","84 61 84 39")
+private val running=Pose("56 13","51 26 43 50","43 50 21 66 8 55 5 63|43 50 62 57 53 84 64 87|51 26 33 33 22 49|51 26 63 43 77 30","","73 15 89 15")
+private val bandStep=Pose("48 15","48 29 48 52","43 52 28 65 21 85 12 86|53 52 68 65 75 85 84 86|40 29 27 42 46 36|56 29 69 42 50 36","31 60 65 60 65 64 31 64 31 60","63 17 81 17")
 private val additions=mapOf(
+    CORE to Pose("10 73","23 76 43 76","21 78 39 80|43 76 43 48 70 48 73 42|43 76 65 70 87 65 89 57","4 85 92 85","61 58 79 58"),
+    LOOP to bandStep,
+    RUN_BOX to running.copy(limbs="43 50 22 67 9 55 5 61|43 50 62 57 53 84 64 87|51 26 65 43 66 24|51 26 70 27 89 27"),
+    QUICK to Pose("54 17","49 31 39 53","39 53 56 65 44 87 55 87|39 53 36 62 23 75 34 78|49 31 31 41 46 49|49 31 66 46 79 32","","18 54 18 67|68 78 68 65"),
+    SKATE to Pose("62 19","54 33 41 54","41 54 31 66 10 82 18 88|41 54 65 64 57 86 69 86|54 33 33 35 15 43|54 33 68 44 64 59","","28 16 11 16"),
+    JOG to running,CURL to running.copy(arrow="13 75 13 57"),
+
     "Подтягивания" to pullTop,
     "Подтягивания с рюкзаком" to pullTop,
     "Опускание пятки лёжа" to Pose("10 78",lying,"22 81 42 85|50 80 50 48 79 48 81 41|50 80 69 57 82 82 90 76","4 89 92 89","87 51 87 67"),
@@ -114,6 +123,10 @@ private val additions=mapOf(
     "Плечи" to Pose("48 13",upright,feet+"|57 27 36 33 18 31|39 27 41 46 53 27","","29 18 12 18")
 )
 private val starts=mapOf(
+    CORE to Pose("10 73","23 76 43 76","21 78 39 80|43 76 43 48 70 48 73 42","4 85 92 85"),
+    LOOP to bandStep.copy(limbs="43 52 36 65 32 85 24 86|53 52 60 65 64 85 72 86|40 29 27 42 46 36|56 29 69 42 50 36",support="37 60 59 60 59 64 37 64 37 60"),
+    RUN_BOX to running,
+
     "Подтягивания" to hanging,
     "Подтягивания с рюкзаком" to hanging,
     "Присед к стулу" to straight.copy(support=chair.replace("54","59"),limbs="43 26 82 26|43 51 55 86 67 86"),
@@ -195,7 +208,7 @@ private fun silhouette(p:Pose,key:String,initial:Boolean):List<Mark> = buildList
     }
     val lines=p.limbs.split('|').map{it.points()}
     val (legs,arms)=lines.partition{it.first().distance(hip)<it.first().distance(shoulder)}
-    val strap=key=="Жим резины" || key=="Разведение резины"
+    val strap=key==LOOP || key=="Жим резины" || key=="Разведение резины"
     fun equipment(){
         for(line in p.support.split('|').filter{it.isNotBlank()}){
             val points=line.points()

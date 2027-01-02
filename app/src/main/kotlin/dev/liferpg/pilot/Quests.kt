@@ -84,9 +84,11 @@ fun MainActivity.openCourse(k:String,preview:Obj?=null){
                 if(!update && !full){store.select(k);root(0)}
                 else{root(2);openCourse(k)}
             }
-        }else if(k !in store.pins && store.pins.size<SKILLS_PER_DAY && store.next(k)!=null){
+        }else if(k !in store.pins && store.pins.size<SKILLS_PER_DAY && store.hasPractice(k)){
             button("Добавить на сегодня"){store.select(k);root(0)}
         }
+        if(k==WRITING && state!=null)menuRow("Работа над книгой","ui_pen",briefTime(state.n("day:"+store.date))){go(true){writing(state)}}
+        menuRow("Словарь","activity_book"){dictionary(k)}
         val host=LinearLayout(this).apply{orientation=LinearLayout.VERTICAL}
         attach(host,-2)
         val groups=mutableListOf<Group>()
@@ -177,13 +179,13 @@ private fun MainActivity.courseInfo(pack:Obj,s:Obj?){
         head(pack.s("title"))
         hint("План · "+briefTime(qs.planned()))
         if(s!=null){
-            hint("Записано · "+briefTime(qs.actual(s)))
+            hint("Записано · "+briefTime(qs.actual(s)+s.n("freeTotal")))
             meter(s.n("day:"+store.date),if(k in store.pins)60 else pack.n("goal"),"мин сегодня")
         }
         if(s!=null && k in store.pins)button("Убрать из плана на сегодня"){
             store.removeSelection(k);store.save();root(0)
         }
-        if(s!=null && store.next(k)!=null)button(if(s.b("active"))"Приостановить навык" else "Начать курс"){
+        if(s!=null && store.hasPractice(k))button(if(s.b("active"))"Приостановить навык" else "Начать курс"){
             if(s.b("active") && k in store.pins && !store.started(k))store.removeSelection(k)
             s.put("active",!s.b("active"));store.save();back()
         }
@@ -260,6 +262,7 @@ private fun MainActivity.questPage(pack:Obj,q:Obj,s:Obj?){
     card.put(links,-1,top=dp(8))
     attach(card,-2)
     attach(View(this),dp(10))
+    menuRow("Словарь","activity_book"){dictionary(k)}
     if(k==CHESS && q.has("chess"))button("Открыть доску",true){openBoard(q)}
     when{
         s==null -> return

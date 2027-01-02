@@ -16,7 +16,15 @@ class MainActivity: Activity(){
     val p get()=store.profile
     val day get()=store.day
     val handler=Handler(Looper.getMainLooper())
-    private class Route(val compact:Boolean,val content:Page,var y:Int=0)
+    private class Route(val compact:Boolean,val content:Page,var y:Int=0,var trainer:Boolean=false)
+    val map by lazy{CrystalMap(this)}
+    private val coach by lazy{CoachClock(this)}
+    var showingAward=false
+    private var foreground=false
+    fun trainerActive(){stack.lastOrNull()?.trainer=true}
+    fun markCoach(flush:Boolean=false){
+        coach.mark(foreground && tab==1 && stack.any{it.trainer} && day.engaged() && !day.b("workout") && !day.b("sick"),flush)
+    }
     private val stack=mutableListOf<Route>()
     var mealGroup="Завтрак"
     private var tab=0
@@ -142,6 +150,7 @@ class MainActivity: Activity(){
         val route=stack.lastOrNull()
         val simple=route?.compact==true
         val y=if(keep && ::scroll.isInitialized)scroll.scrollY else if(simple)route!!.y else 0
+        map.visible=false
         revision++;updateDashboard=null;healthSteps=null;usage=null;counter=null;tick=null
         window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         color=palettes[p.n("theme").coerceIn(0,palettes.lastIndex)].split(" ").map{Color.parseColor("#$it")}
@@ -164,27 +173,43 @@ class MainActivity: Activity(){
         }else{
             if(route!=null && !simple) button("‹ Назад"){back()}
             (route?.content?:pages[tab]).invoke(this)
-            val nav=LinearLayout(this).apply{setBackgroundColor(color[0])}
+            wrap.addView(View(this).apply{setBackgroundColor(mix(surface,muted,.14f))},-1,1)
+            val nav=row().apply{setBackgroundColor(surface)}
             tabs.forEachIndexed{i,t->
-                val v=TextView(this).apply{
-                    text=t;gravity=Gravity.CENTER;textSize=if(resources.configuration.screenWidthDp<360)11f else 12f
-                    setTextColor(if(i==tab)accent else color[3])
-                    val icon=getDrawable(resources.getIdentifier("glyph"+listOf(0,1,11,2,4)[i],"drawable",packageName))!!.mutate()
-                    icon.setBounds(0,0,dp(23),dp(23));icon.setTint(currentTextColor)
-                    setCompoundDrawables(null,icon,null,null);compoundDrawablePadding=dp(3)
-                    setOnClickListener{runAction{root(i)}}
+                val active=i==tab
+                val tint=if(active)accent else muted
+                val cell=LinearLayout(this).apply{
+                    gravity=Gravity.CENTER
+                    orientation=LinearLayout.VERTICAL
+                    isSelected=active
+                    contentDescription=t
                 }
-                nav.addView(v,LinearLayout.LayoutParams(0,dp(66),1f))
+                val icon=symbol("nav_$i",tint)
+                icon.scaleType=ImageView.ScaleType.FIT_CENTER
+                icon.setPadding(0,dp(4),0,dp(4))
+                if(active)icon.background=bg(mix(surface,accent,.14f),17)
+                cell.put(icon,dp(52),dp(32))
+                val label=words(t,if(resources.configuration.screenWidthDp<360)11 else 12,tint,active)
+                label.importantForAccessibility=View.IMPORTANT_FOR_ACCESSIBILITY_NO
+                label.maxLines=1
+                label.setAutoSizeTextTypeUniformWithConfiguration(9,if(resources.configuration.screenWidthDp<360)11 else 12,1,android.util.TypedValue.COMPLEX_UNIT_SP)
+                label.gravity=Gravity.CENTER
+                cell.put(label,-1,dp(19),top=dp(1))
+                touch(cell,surface,16){root(i)}
+                nav.put(cell,h=dp(66),stretch=true)
             }
             wrap.addView(nav,-1,-2)
         }
         setContentView(wrap)
+        map.sync()
+        markCoach()
         if(y>0)scroll.post{scroll.scrollTo(0,y)}
     }
-    private fun newDay(){screenReading=ScreenReading(Access.CHECKING);store.rollover();root(0);refreshUsage()}
+    private fun newDay(){coach.mark(false);screenReading=ScreenReading(Access.CHECKING);store.rollover();root(0);refreshUsage()}
     private val pulse=object:Runnable{
         override fun run(){
             if(today()!=store.date)newDay() else tick?.invoke()
+            markCoach();map.pulse();showAward()
             handler.postDelayed(this,350)
         }
     }
@@ -196,10 +221,13 @@ class MainActivity: Activity(){
     }
     override fun onResume(){
         super.onResume()
+        foreground=true;markCoach()
+        map.resumed=true
+        if(map.visible)render(true)
         handler.post(pulse);refreshUsage()
         if(p.b("connected"))syncHealth()
     }
-    override fun onPause(){usageRequest++;handler.removeCallbacks(pulse);handler.removeCallbacks(refresh);super.onPause()}
+    override fun onPause(){map.resumed=false;map.sync();foreground=false;markCoach();usageRequest++;handler.removeCallbacks(pulse);handler.removeCallbacks(refresh);super.onPause()}
     override fun onDestroy(){readId++;handler.removeCallbacksAndMessages(null);store.close();super.onDestroy()}
     fun pick(callback:(ByteArray)->Unit){
         request=callback
@@ -217,6 +245,7 @@ class MainActivity: Activity(){
     }
     override fun onRequestPermissionsResult(code:Int,permissions:Array<out String>,results:IntArray){
         super.onRequestPermissionsResult(code,permissions,results)
+        if(code==MAP_REQUEST && map.visible)render(true)
         if(code==49){
             p.put("connected",results.any{it==0});changed();syncHealth()
         }

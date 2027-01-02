@@ -41,10 +41,14 @@ fun migrateSelection(day:Obj,legacy:List<String>,eligible:(String)->Boolean){
 class Store(val ctx:Context){
     // Retain the Python edition's SQLite file, keys and unknown fields.
     private val db = SQLiteDatabase.openOrCreateDatabase(ctx.filesDir.resolve("python.db"), null)
+    val awards=java.util.ArrayDeque<Unlock>()
+    lateinit var progress:Progress
+        private set
     val packs = linkedMapOf<String,Obj>()
     lateinit var profile:Obj
     lateinit var day:Obj
     var date = today()
+    val dictionary by lazy { terms(ctx.raw("terms.txt")) }
     val home by lazy { Obj(ctx.raw("home.json")) }
     val atlas by lazy { Obj(ctx.raw("atlas.json")).apply { addChapterAtlas() } }
     val explanations by lazy { Obj(ctx.raw("explanations.json")) }
@@ -63,6 +67,14 @@ class Store(val ctx:Context){
             }
         }
         if(!::profile.isInitialized) profile=Obj("""{"name":"","theme":1,"days":{},"pins":[],"courses":{},"archives":[],"food":[3000,170,92,373],"connected":false}""")
+        if(CODE in packs || LANG in packs)for(pack in Arr(ctx.raw("catalog.json")).rows()){
+            val k=pack.s("id")
+            val previous=packs[k]?:continue
+            if(sameBaseCourse(previous,pack)){
+                write(k,pack)
+                packs[k]=pack
+            }
+        }
         rollover()
     }
     fun close()=db.close()
@@ -74,8 +86,9 @@ class Store(val ctx:Context){
             !s.b("done:"+it.s("id")) && it.arr("after").ids().all { id->s.b("done:"+id) }
         }
     }
+    fun hasPractice(k:String)=k==WRITING || next(k)!=null
     fun select(k:String){
-        require(k in packs && next(k)!=null){"Курс уже пройден"}
+        require(k in packs && hasPractice(k)){"Курс уже пройден"}
         val chosen=selectForDay(pins,k)
         state(k).put("active",true)
         day.put("selected",Arr(chosen))
@@ -96,7 +109,7 @@ class Store(val ctx:Context){
         day=days.obj(date)
         // Migrate old permanent pins once. Further days start with two free places.
         migrateSelection(day,profile.optJSONArray("pins")?.ids().orEmpty()){
-            it in packs && state(it).b("active") && next(it)!=null
+            it in packs && state(it).b("active") && hasPractice(it)
         }
         profile.remove("pins")
         val start=profile.s("year_start")
@@ -108,6 +121,7 @@ class Store(val ctx:Context){
             if(first==date)activate(chapterPlan(first)) else profile.put("year_start",first)
         }
         val p=plan
+        if(p!=null)p.setCutover(offset(p),day)
         if(p!=null && p.built && offset(p) in 7 until p.size && !day.has("gentle")){
             day.put("gentle",day.n("done")==0 && day.optLong("end")==0L &&
                 (1L..7L).none { days.optJSONObject(LocalDate.parse(date).minusDays(it).toString())?.b("workout")==true })
@@ -130,8 +144,12 @@ class Store(val ctx:Context){
             skills.put(k,packs.getValue(k).s("title"))
         day.put("screen_skills",skills)
         day.put("complete",read>=goals.getInt(0) && day.stepTotal()>=goals.getInt(1) &&
-            (day.b("sick") || day.b("workout") || session().isEmpty()) && pins.all{state(it).n("day:$date")>=60 || next(it)==null})
+            (day.b("sick") || day.b("workout") || session().isEmpty()) && pins.all{state(it).n("day:$date")>=60 || !hasPractice(it)})
+        day.put("limitSnapshot",base+60*rewards().size)
+        progress=progress(profile,packs,date)
+        val earned=profile.unlock(progress.metrics)
         write("profile",profile)
+        awards.addAll(earned)
         ctx.getSharedPreferences("focus",0).edit().putInt("base",base).putString("day",date)
             .putInt("bonus",60*rewards().size).apply()
     }
@@ -165,7 +183,7 @@ class Store(val ctx:Context){
         if(!p.built)return p.arr("days").getJSONObject(i)
         val d=if(preview)null else profile.obj("days").optJSONObject(at(p,i))
         val lite=d?.b("gentle")==true
-        if(p.chapter)return chapterDay(i,lite,if(d!=null && d.engaged())d else profile)
+        if(p.chapter)return chapterDay(i,lite,if(d!=null && d.engaged())d else profile,p.legacyDay(i))
         val id=home.arr("days").getJSONArray(i).getInt(if(lite)1 else 0)
         val source=home.arr("rows").getJSONObject(id)
         val legacy=!preview && d!=null && !d.b("warm20") && (d.n("done")>0 || d.optLong("end")!=0L || d.b("workout"))
