@@ -1,0 +1,111 @@
+name: Resume a 0.5.0 workout and verify trainer time
+on:
+  push:
+    branches: [kotlin]
+    paths: ['.github/workflows/coach.yml', 'releases/LifeRPG-0.6.0.apk']
+permissions:
+  contents: read
+jobs:
+  resume:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Keep the workout, exclude only the visible coach on API 35
+        run: |
+          set -eu
+          sudo setfacl -m u:"$USER":rw /dev/kvm
+          export PATH="$ANDROID_HOME/emulator:$ANDROID_HOME/platform-tools:$ANDROID_HOME/cmdline-tools/latest/bin:$PATH"
+          sdkmanager "system-images;android-35;google_apis;x86_64" "emulator" > /tmp/sdk.log
+          export ANDROID_AVD_HOME="$HOME/.android/avd"
+          mkdir -p "$ANDROID_AVD_HOME"
+          echo no | avdmanager create avd -n life -k "system-images;android-35;google_apis;x86_64"
+          export ANDROID_AVD_HOME="$(dirname "$(find "$HOME" -name life.ini -print -quit)")"
+          emulator -list-avds | grep -Fx life
+          emulator -avd life -no-window -no-snapshot -no-boot-anim -no-audio -gpu swiftshader_indirect -cores 2 -memory 3072 >/tmp/emulator.log 2>&1 &
+          trap 'tail -30 /tmp/emulator.log' ERR
+          timeout 60 adb wait-for-device
+          timeout 240 bash -c 'until adb shell getprop sys.boot_completed | grep -q 1; do sleep 2; done'
+          adb shell input keyevent 82
+          for setting in window_animation_scale transition_animation_scale animator_duration_scale; do
+            adb shell settings put global "$setting" 0
+          done
+          adb shell settings put system screen_off_timeout 1800000
+          adb shell getprop ro.product.cpu.abilist
+          pkg=dev.liferpg.block.python.focus
+          component=$pkg/dev.liferpg.pilot.MainActivity
+          adb shell wm size 1080x2400
+          adb shell wm density 360
+          find_ui() {
+            local label="$1" node
+            for i in {1..5}; do
+              sleep 0.15
+              adb shell uiautomator dump /sdcard/screen.xml >/dev/null || continue
+              adb exec-out cat /sdcard/screen.xml | sed 's/<node /\n/g' > /tmp/view
+              node=$(grep -F "$label" /tmp/view | head -1 || true)
+              # UIAutomator exposes only visible children of ScrollView.
+              if [[ -z "$node" && $i -ge 2 ]] && grep -Fq "package=\"$pkg\"" /tmp/view; then
+                case "$i" in
+                  2|3) adb shell input swipe 535 1500 535 660 420 ;;
+                  4) adb shell input swipe 535 430 535 1570 160 ;;
+                esac
+                sleep 0.4
+              fi
+              if [[ "$node" =~ bounds=\"\[([0-9]+),([0-9]+)\]\[([0-9]+),([0-9]+)\] ]]; then
+                X=$(( (BASH_REMATCH[1]+BASH_REMATCH[3])/2 ))
+                Y=$(( (BASH_REMATCH[2]+BASH_REMATCH[4])/2 ))
+                echo "Found $label"
+                return 0
+              fi
+            done
+            grep -o 'text="[^"]\+"' /tmp/view | head -60 || true
+            echo "Missing $label"
+            exit 1
+          }
+          tap() { find_ui "$1"; adb shell input tap "$X" "$Y"; }
+          adb install releases/LifeRPG-0.5.0.apk
+          adb shell am start -W -n "$component"
+          tap android.widget.EditText
+          adb shell input text KotlinTester
+          tap 'Открыть задания на сегодня'
+          find_ui 'Экранное время'
+          tap 'Спорт'
+          tap 'Глава 1'
+          tap 'Начать сегодня'
+          tap 'Начать тренировку'
+          tap 'Запустить таймер подхода'
+          find_ui 'Сбросить таймер подхода'
+          adb shell am force-stop "$pkg"
+          adb install -r releases/LifeRPG-0.6.0.apk
+          adb shell am start -W -n "$component"
+          tap 'Спорт'
+          find_ui 'Продолжить тренировку'
+          tap 'Упражнения на сегодня'
+          tap 'text="Финиш"'
+          find_ui '25 с быстро · 65 с шагом'
+          find_ui 'Бокс с шагом'
+          tap 'Спорт'
+          tap 'Продолжить тренировку'
+          find_ui 'Сбросить таймер подхода'
+          sleep 64
+          find_ui 'Разминка · 2/10'
+          tap 'Продолжить позже'
+          tap 'Задания'
+          tap 'Экранное время'
+          tap 'Ввести время вручную'
+          tap android.widget.EditText
+          adb shell input text 1
+          tap 'Сохранить время'
+          tap 'Задания'
+          find_ui 'Вручную 59 мин'
+          adb shell am force-stop "$pkg"
+          adb shell am start -W -n "$component"
+          find_ui 'Вручную 59 мин'
+          tap 'Спорт'
+          tap 'Продолжить тренировку'
+          find_ui 'Разминка · 2/10'
+          echo 'Existing session and trainer time verified'
+      - if: failure()
+        run: timeout 10 "$ANDROID_HOME/platform-tools/adb" logcat -b crash -d | tail -100 || true
