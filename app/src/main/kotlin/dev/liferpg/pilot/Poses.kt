@@ -47,7 +47,7 @@ private val poses=mapOf(
     "Плечи круги" to shoulders,
     "Локти и кисти" to Pose("48 12",upright,feet+"|48 27 29 44 13 26|48 27 67 44 83 26","","14 16 27 22|82 16 69 22"),
     "Лопатки" to Pose("48 12",upright,feet+"|48 27 27 37 37 28|48 27 69 37 59 28","","7 26 22 26|89 26 74 26"),
-    "Грудной отдел" to Pose("48 12",upright,feet+"|10 30 48 27 80 35","","68 16 87 23"),
+    "Грудной отдел" to Pose("48 12",upright,feet+"|48 27 10 30|48 27 80 35","","68 16 87 23"),
     "Голеностоп" to split.copy(arrow="61 48 77 48"),
     "Икры" to raise,
     "Тазобедренные суставы" to Pose("48 12",upright,"48 28 83 34|48 28 28 42 40 48|48 53 52 87 61 87|48 53 16 76 8 74",wall,"32 84 14 84"),
@@ -61,6 +61,11 @@ private val poses=mapOf(
 )
 
 fun poseKey(item:Obj):String{
+    if(item.s("section").isNotEmpty() && item.s("move").isNotEmpty()){
+        if(item.s("move")=="Подтягивания" && item.n("kg")>0)return "Подтягивания с рюкзаком"
+        if(item.s("move")=="Ягодичный мост" && item.n("kg")>0)return "Ягодичный мост с рюкзаком"
+        return item.s("move")
+    }
     val name=item.s("name")
     val title=name.substringBefore(" · ")
     if(item.b("warm"))return when(title){
@@ -86,43 +91,190 @@ fun poseKey(item:Obj):String{
         else->title
     }
 }
-fun hasPose(key:String)=key=="Присед к стулу" || poses.containsKey(key)
+private val straight=Pose("43 12","43 26 43 51","43 26 60 41 80 38|43 51 43 86 55 86")
+private val highPlank=Pose("78 24","67 31 43 47","43 47 10 69 14 79|67 31 67 77 78 77","5 81 91 81","44 17 44 31")
+private val lowBridge=Pose("12 73","25 75 49 75","25 75 48 78|49 75 66 50 78 77 87 77","4 82 92 82","42 54 42 32")
+private val band=Pose("48 13",upright,feet+"|40 27 24 30 8 30|56 27 72 30 88 30","8 30 88 30","27 44 10 44|69 44 86 44")
+private val hanging=Pose("48 32","48 44 48 62","40 44 31 31 22 17|56 44 65 31 74 17|44 62 41 75 41 89 35 91|52 62 55 75 55 89 61 91","9 16 87 16")
+private val pullTop=Pose("48 10","48 22 48 40","40 22 26 38 22 17|56 22 70 38 74 17|44 40 41 53 41 67 35 69|52 40 55 53 55 67 61 69","9 16 87 16","84 61 84 39")
+private val additions=mapOf(
+    "Подтягивания" to pullTop,
+    "Подтягивания с рюкзаком" to pullTop,
+    "Опускание пятки лёжа" to Pose("10 78",lying,"22 81 42 85|50 80 50 48 79 48 81 41|50 80 69 57 82 82 90 76","4 89 92 89","87 51 87 67"),
+    "Ягодичный мост с рюкзаком" to Pose("12 73","25 74 48 59","24 75 33 60 46 51|48 59 66 47 75 77 86 77","5 82 91 82","44 36 44 15"),
+    "Присед к стулу" to squat.copy(support=chair.replace("54","59")),
+    "Колени к ладоням" to Pose("48 12",upright,"51 53 52 87 60 87|45 53 23 49 22 73 15 73|55 27 43 42 24 46|41 27 23 37 16 26","","9 65 9 48"),
+    "Разведение резины" to band,
+    "Жим резины" to straight.copy(limbs="43 27 64 28 83 28|43 51 37 86 48 86",support="36 28 80 32",arrow="60 15 82 15"),
+    "Шаг назад" to Pose("48 19","47 32 46 53","47 32 55 19 58 5|47 32 30 44 42 50|46 53 23 86 33 86|46 53 59 63 58 86 69 86","","30 63 13 63"),
+    "Бокс с шагом" to Pose("48 13","45 27 43 52","43 52 29 69 15 82 22 87|43 52 59 67 63 86 74 86|45 27 59 43 61 24|45 27 67 28 87 28","","67 15 85 15"),
+    "Отжимания от пола" to Pose("81 52","68 55 43 61","43 61 10 70 14 80|68 55 50 62 64 78 75 78","4 82 91 82","44 23 44 45"),
+    "Боковая планка на предплечье" to Pose("15 41","26 49 52 61","26 49 26 77 9 77|26 49 42 42 52 59|52 61 82 75 87 66","4 82 92 82","64 50 64 28"),
+    "Тяга рюкзака с опорой" to Pose("70 17","59 25 33 47","33 47 43 64 34 85 46 85|59 25 76 46 89 46|57 26 33 29 45 45","67 50 92 50 92 89","18 50 18 27"),
+    "Плечи" to Pose("48 13",upright,feet+"|57 27 36 33 18 31|39 27 41 46 53 27","","29 18 12 18")
+)
+private val starts=mapOf(
+    "Подтягивания" to hanging,
+    "Подтягивания с рюкзаком" to hanging,
+    "Присед к стулу" to straight.copy(support=chair.replace("54","59"),limbs="43 26 82 26|43 51 55 86 67 86"),
+    "Отжимания от пола" to highPlank,
+    "Ягодичный мост" to lowBridge,
+    "Ягодичный мост с рюкзаком" to lowBridge.copy(limbs="25 75 34 63 48 65|49 75 66 50 78 77 87 77"),
+    "Мост с упором на пятки" to lowBridge,
+    "Тяга рюкзака с опорой" to additions.getValue("Тяга рюкзака с опорой").copy(limbs="33 47 43 64 34 85 46 85|59 25 76 46 89 46|57 26 57 43 57 59",arrow="24 44 24 23"),
+    "Жим резины" to straight.copy(limbs="43 27 27 42 57 32|43 51 37 86 48 86",support="35 28 57 32",arrow="60 23 82 23"),
+    "Разведение резины" to band.copy(limbs=feet+"|40 27 34 35 31 32|56 27 62 35 65 32",support="31 32 65 32"),
+    "Присед в разножке" to straight.copy(limbs="43 26 63 33 83 35|43 51 20 85 28 88|43 51 60 85 70 85",support=wall),
+    "Подъём на носки у опоры" to straight.copy(support="80 38 80 89"),
+    "Полуприсед у стены" to straight.copy(head="25 12",body="23 26 23 51",limbs="23 28 63 28|23 51 48 86 60 86",support="15 6 15 90"),
+    "Опускание пятки лёжа" to Pose("10 78",lying,"22 81 42 85|50 80 50 48 79 48 81 41","","87 51 87 67"),
+    "Боковая планка на предплечье" to Pose("15 49","26 56 52 75","26 56 26 77 9 77|26 56 44 50 53 68|52 75 82 75 87 66","4 82 92 82","64 50 64 28")
+)
+fun hasStart(key:String)=key in starts
+fun hasPose(key:String)=key in additions || key in poses
 
-fun MainActivity.poseIcon(key:String):View{
-    val pose=poses[key]?:return symbol("chair_squat")
-    val brush=Paint(Paint.ANTI_ALIAS_FLAG).apply{
-        color=accent;strokeCap=Paint.Cap.ROUND;strokeJoin=Paint.Join.ROUND
+// Vector outlines in a common coordinate system. Layers are generated only once per view.
+private data class Mark(val shape:Path,val width:Float,val tint:Int)
+private data class Pt(val x:Float,val y:Float){
+    operator fun plus(b:Pt)=Pt(x+b.x,y+b.y)
+    operator fun minus(b:Pt)=Pt(x-b.x,y-b.y)
+    operator fun times(t:Float)=Pt(t*x,t*y)
+    fun normal():Pt {
+        val n=kotlin.math.hypot(x,y).coerceAtLeast(.001f)
+        return Pt(-y/n,x/n)
     }
-    val head=pose.head.split(" ").map{it.toFloat()}
-    fun lines(data:String,motion:Boolean=false)=Path().apply{
-        for(part in data.split('|').filter{it.isNotBlank()}){
-            val p=part.split(" ").map{it.toFloat()}
-            moveTo(p[0],p[1])
-            for(j in 2 until p.size step 2)lineTo(p[j],p[j+1])
-            if(motion){
-                val j=p.size-2
-                val dx=p[j]-p[j-2];val dy=p[j+1]-p[j-1]
-                val f=6f/kotlin.math.hypot(dx,dy)
-                for(sign in listOf(-1,1)){
-                    moveTo(p[j],p[j+1])
-                    lineTo(p[j]-f*(dx+sign*dy),p[j+1]-f*(dy-sign*dx))
-                }
+    fun distance(b:Pt)=kotlin.math.hypot(x-b.x,y-b.y)
+}
+private fun String.points()=split(" ").chunked(2).map{Pt(it[0].toFloat(),it[1].toFloat())}
+private fun Path.start(a:Pt)=moveTo(a.x,a.y)
+private fun Path.to(a:Pt)=lineTo(a.x,a.y)
+private fun Path.bend(a:Pt,b:Pt)=quadTo(a.x,a.y,b.x,b.y)
+
+private fun silhouette(p:Pose,key:String,initial:Boolean):List<Mark> = buildList{
+    val head=p.head.points().first()
+    val (shoulder,hip)=p.body.points()
+    val front=key.startsWith("Подтягивания") || p.body==upright || key in listOf("Приставной шаг","Баланс на одной ноге","Тазобедренные суставы")
+    fun mark(width:Float=0f,tint:Int=100,make:Path.()->Unit){
+        add(Mark(Path().apply(make),width,tint))
+    }
+    fun dot(a:Pt,r:Float,tone:Int)=mark(tint=tone){addCircle(a.x,a.y,r,Path.Direction.CW)}
+    fun segment(a:Pt,b:Pt,width:Float,tint:Int)=mark(width,tint){start(a);to(b)}
+    fun box(a:Pt,w:Float,h:Float,r:Float,tone:Int){
+        mark(tint=tone){addRoundRect(a.x,a.y,a.x+w,a.y+h,r,r,Path.Direction.CW)}
+    }
+    fun contour(a:Pt,b:Pt,startWidth:Float,bulge:Float,endWidth:Float,tone:Int){
+        val axis=b-a
+        val edge=axis.normal()
+        val mid=a+axis*.4f
+        mark(tint=tone){
+            start(a+edge*startWidth)
+            bend(mid+edge*bulge,b+edge*endWidth)
+            bend(b+axis*.12f,b-edge*endWidth)
+            bend(mid-edge*(bulge*.85f),a-edge*startWidth)
+            bend(a-axis*.22f,a+edge*startWidth)
+            close()
+        }
+        dot(a,startWidth,tone)
+        dot(b,endWidth,tone)
+    }
+    fun limb(line:List<Pt>,leg:Boolean,tone:Int){
+        val a=line.first()
+        val tip=if(leg && line.size>2 || line.size==4)line.lastIndex-1 else line.lastIndex
+        val b=line[tip]
+        val joint=if(tip==1)a+(b-a)*.51f else line[1]
+        if(leg){
+            contour(a,joint,4.7f,6f,3.05f,tone)
+            contour(joint,b,3f,4.8f,1.9f,tone)
+            if(tip<line.lastIndex)contour(b,line.last(),2.5f,3.1f,1.65f,tone)
+        }else{
+            contour(a,joint,3.75f,4.05f,2.4f,tone)
+            contour(joint,b,2.35f,3.55f,1.65f,tone)
+            if(tip<line.lastIndex)segment(b,line.last(),4f,tone)
+            else dot(b,2.55f,tone)
+        }
+    }
+    val lines=p.limbs.split('|').map{it.points()}
+    val (legs,arms)=lines.partition{it.first().distance(hip)<it.first().distance(shoulder)}
+    val strap=key=="Жим резины" || key=="Разведение резины"
+    fun equipment(){
+        for(line in p.support.split('|').filter{it.isNotBlank()}){
+            val points=line.points()
+            mark(if(strap)1.9f else 3.25f,if(strap)70 else 50){
+                start(points.first());points.drop(1).forEach{to(it)}
             }
         }
     }
-    val equipment=lines(pose.support);val body=lines(pose.body)
-    val limbs=lines(pose.limbs);val motion=lines(pose.arrow,true)
+    if(!strap)equipment()
+    if(arms.size>1)limb(arms.first(),false,if(front)100 else 60)
+    legs.forEachIndexed{i,line->limb(line,true,if(!front && i==0 && legs.size>1)60 else 100)}
+    val width=if(front)9f else 6.7f
+    val axis=hip-shoulder
+    val norm=axis.normal()
+    val waist=shoulder+axis*.76f
+    segment(shoulder,head,6.6f,98)
+    mark{
+        start(shoulder+norm*width)
+        bend(shoulder+axis*.32f+norm*(width+1f),waist+norm*5.7f)
+        to(hip+norm*6.9f)
+        bend(hip+axis*.37f,hip-norm*6.9f)
+        to(waist-norm*5.7f)
+        bend(shoulder+axis*.32f-norm*(width+1f),shoulder-norm*width)
+        bend(shoulder-axis*.36f,shoulder+norm*width)
+        close()
+    }
+    dot(hip,6.3f,100)
+    dot(head,6.35f,100)
+    if(!front && head.y<shoulder.y-5){
+        mark{moveTo(head.x+1,head.y+1);lineTo(head.x+5.9f,head.y-.8f);lineTo(head.x+7.5f,head.y+2)
+            lineTo(head.x+5.8f,head.y+2.5f);lineTo(head.x+5,head.y+6.6f);lineTo(head.x-1,head.y+5);close()}
+    }
+    if(arms.isNotEmpty())limb(arms.last(),false,if(!front && arms.size>1)86 else 100)
+    if(strap)equipment()
+    if(key=="Подтягивания с рюкзаком"){
+        val a=shoulder+Pt(-7.3f,-1f)
+        box(a,14.6f,18f,4f,30)
+        box(a+Pt(1.5f,1.5f),11.6f,15f,3f,95)
+        box(a+Pt(3f,9f),8.6f,5.5f,1.4f,43)
+        segment(a+Pt(5f,5f),a+Pt(9.6f,5f),1.6f,25)
+    }
+    if(key=="Ягодичный мост с рюкзаком"){
+        val a=hip+Pt(-7f,-13f)
+        box(a,14f,10f,2f,58)
+        box(a+Pt(2f,2f),10f,6f,1f,94)
+    }
+    if(key=="Тяга рюкзака с опорой"){
+        val a=arms.last().last()
+        mark(2.2f,85){start(a+Pt(-4f,6f));bend(a+Pt(0f,-4f),a+Pt(4f,6f))}
+        box(a+Pt(-7f,4f),14f,14f,3f,85)
+        box(a+Pt(-4f,10f),8f,5f,1.2f,32)
+    }
+    if(!initial)for(line in p.arrow.split('|').filter{it.isNotBlank()}){
+        val points=line.points()
+        val b=points.last()
+        val edge=(b-points[points.lastIndex-1]).normal()
+        val base=b+Pt(-edge.y,edge.x)*5f
+        mark(2.7f,74){
+            start(points.first());points.drop(1).forEach{to(it)}
+            start(base+edge*4.4f);to(b);to(base-edge*4.4f)
+        }
+    }
+}
+fun MainActivity.poseIcon(key:String,initial:Boolean=false):View{
+    val pose=(if(initial)starts[key] else null)?:additions[key]?:poses[key]?:return symbol("chair_squat")
+    val layers=silhouette(pose,key,initial)
+    val brush=Paint(Paint.ANTI_ALIAS_FLAG).apply{strokeCap=Paint.Cap.ROUND;strokeJoin=Paint.Join.ROUND}
+    val palette=layers.map{mix(questFill,accent,it.tint/100f)}
     return object:View(this){
         override fun onDraw(canvas:Canvas){
-            canvas.scale(width/96f,height/96f)
-            fun draw(path:Path,size:Float,opacity:Int){
-                brush.style=Paint.Style.STROKE;brush.strokeWidth=size;brush.alpha=opacity
-                canvas.drawPath(path,brush)
+            val side=minOf(width,height).toFloat()
+            canvas.translate((width-side)/2,(height-side)/2)
+            canvas.scale(side/96f,side/96f)
+            for((i,m) in layers.withIndex()){
+                brush.color=palette[i]
+                brush.style=if(m.width==0f)Paint.Style.FILL else Paint.Style.STROKE
+                brush.strokeWidth=m.width
+                canvas.drawPath(m.shape,brush)
             }
-            draw(equipment,4f,155);draw(body,14f,255);draw(limbs,8f,255)
-            brush.style=Paint.Style.FILL
-            canvas.drawCircle(head[0],head[1],7.6f,brush)
-            draw(motion,3f,180)
         }
     }
 }

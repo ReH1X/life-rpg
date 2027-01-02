@@ -40,11 +40,13 @@ fun MainActivity.weights(){
     questBar("Вес рюкзака")
     box{
         hint("Общий вес с содержимым. Начни легче, если нужно. Оставляй 2–4 повтора в запасе. Ноль — без груза.")
+        val pull=input("Подтягивания, кг",p.n("pullKg").toString())
+        hint("0–5 кг. Первая проба — 1 кг только при уверенной технике. Проверь турник, лямки и фиксацию груза.")
         val a=input("Тяга, кг",p.optInt("rowKg",4).toString())
         val b=input("Мост, кг",p.optInt("bridgeKg",2).toString())
         button("Сохранить",true){
-            val row=a.num(99);val bridge=b.num(99)
-            p.put("rowKg",row).put("bridgeKg",bridge)
+            val row=a.num(99);val bridge=b.num(99);val kg=pull.num(5)
+            p.put("rowKg",row).put("bridgeKg",bridge).put("pullKg",kg)
             store.save();back()
         }
     }

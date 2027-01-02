@@ -86,6 +86,7 @@ fun main() {
     check(runCatching{skill(ByteArray(100))}.isFailure)
     val home=Obj(asset("home.json").decodeToString())
     val atlas=Obj(asset("atlas.json").decodeToString())
+    checkChapter(atlas)
     val days=home.arr("days")
     check(days.length()==365 && home.arr("weeks").length()==52)
     var total=0
@@ -167,4 +168,74 @@ fun main() {
     check((0..3).map{mealTotal(diary,it)}==listOf(806,48,26,63))
     for(value in listOf("0","-1","","1.2.3"))check(runCatching{serving(dish,value)}.isFailure)
     println("OK: 14 courses, 76 modules, 350 quests, chess positions, 365 days, 260 sessions, 12 recipes")
+}
+
+private fun checkChapter(atlas:Obj){
+    atlas.addChapterAtlas()
+    val plan=chapterPlan("2027-01-02")
+    check(plan.chapter && plan.size==56)
+    check(!Obj().put("annual",1).chapter && Obj().put("annual",1).size==365)
+    val today="2027-01-02"
+    check(chapterStart(today,Obj())==today)
+    for(d in listOf(Obj().put("done",1),Obj().put("end",-1),Obj().put("workout",true),Obj().put("sick",true))){
+        check(chapterStart(today,d)=="2027-01-03")
+    }
+    check(Obj(plan.toString()).put("until","2027-01-05").size==3)
+    check(chapterWeeks.map{it.level}==listOf("Лёгкая","Лёгкая","Средняя","Средняя","Средняя","Средняя","Разгрузка","Тяжёлая"))
+    val kg=Obj().put("pullKg",1).put("rowKg",5).put("bridgeKg",3)
+    for(i in listOf(-1,56,364))check(runCatching{chapterDay(i,false,kg)}.isFailure)
+    check(hasStart("Подтягивания с рюкзаком"))
+    val seen=mutableSetOf<String>()
+    for(lite in listOf(false,true))for(weights in listOf(Obj(),kg)){
+        val rows=(0 until 56).map{chapterDay(it,lite,weights)}
+        val duration=mutableListOf<Int>()
+        for((i,day) in rows.withIndex()){
+            val xs=day.arr("adjusted").rows()
+            if(i%7 in listOf(3,6)){
+                check(xs.isEmpty() && day.n("minutes")==0)
+                continue
+            }
+            val warm=xs.takeWhile{it.b("warm")}
+            check(warm.size==10 && warm.sumOf{it.n("seconds")}==600)
+            check(warm.all{it.n("sets")==1 && it.n("rest")==0} && warm.dropLast(1).all{it.b("chain")} && !warm.last().b("chain"))
+            check(xs.last().s("section")=="Заминка")
+            check(xs.count{it.s("name").startsWith("Заминка ·")}==1)
+            val actual=xs.flatMap{x->List(x.n("sets")){x}}
+            val seconds=actual.mapIndexed{j,x->
+                val work=x.n("seconds")+x.n("reps")*(if(x.s("move")=="Опускание пятки лёжа")5 else 4)*(if(x.b("each"))2 else 1)
+                work+if(j==actual.lastIndex)0 else x.n("rest")
+            }.sum()
+            check(day.n("minutes")==((seconds+30)/60))
+            duration.add(day.n("minutes"))
+            check(day.n("minutes") in (if(lite)25..40 else if(i/7==6)40..53 else 55..65))
+            for((j,x) in xs.withIndex()){
+                val pose=poseKey(x)
+                seen.add(pose)
+                check(hasPose(pose) && atlas.has(x.s("move"))){x.toString()}
+                check(x.n("sets")>0 && ((x.n("reps")>0) xor (x.n("seconds")>0)))
+                check(x.n("rest") in 0..45 || (x.s("move")=="Подтягивания" && x.n("rest")==120))
+                if(x.b("chain"))check(x.n("rest")==0 && x.n("sets")==1 && x.has("seconds") && xs[j+1].has("seconds"))
+                if(x.b("paired") || x.b("sides"))check(x.n("sets")%2==0)
+                check("бутыл" !in x.s("name") && "упорах" !in x.s("name"))
+            }
+            if(i%7 in listOf(0,4)){
+                val pull=xs.first{!it.b("warm")}
+                val loaded=i%7==0 && !lite && i/7!=6 && weights.has("pullKg")
+                check(pull.s("move")=="Подтягивания" && (pull.n("kg")==1)==loaded)
+                if(loaded){
+                    check(pull.n("reps")==listOf(3,4,5,4,5,5,4,6)[i/7] && pull.n("sets")==listOf(3,3,3,4,4,4,2,4)[i/7])
+                    check(poseKey(pull)=="Подтягивания с рюкзаком")
+                }
+                check(chapterSummary(i/7,weights.n("pullKg")).contains("Турник"))
+            }
+            if(i%7==5 && !lite && i/7!=6){
+                val fast=xs.filter{it.s("section")=="Интервалы" && it.b("fast") && it.n("seconds")==chapterWeeks[i/7].work}
+                check(fast.size==15)
+            }
+        }
+        check(duration.size==40)
+        if(!lite)check(duration.average() in 57.0..63.0)
+        println("Chapter 1: ${duration.size} sessions, easy=$lite, load=${weights.n("pullKg")}, mean=${duration.average()}")
+    }
+    println("OK: 56 days, 4 variants, 600s warm-ups, rests, timing, timers, ${seen.size} poses, recovery, archive")
 }

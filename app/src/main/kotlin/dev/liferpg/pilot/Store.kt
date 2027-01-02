@@ -46,7 +46,7 @@ class Store(val ctx:Context){
     lateinit var day:Obj
     var date = today()
     val home by lazy { Obj(ctx.raw("home.json")) }
-    val atlas by lazy { Obj(ctx.raw("atlas.json")) }
+    val atlas by lazy { Obj(ctx.raw("atlas.json")).apply { addChapterAtlas() } }
     val explanations by lazy { Obj(ctx.raw("explanations.json")) }
     val plan get() = profile.optJSONObject("block")
     val pins get() = day.arr("selected").ids()
@@ -100,9 +100,15 @@ class Store(val ctx:Context){
         }
         profile.remove("pins")
         val start=profile.s("year_start")
-        if(start.isNotEmpty() && start<=date) activate(year(start))
+        if(start.isNotEmpty() && start<=date)activate(chapterPlan(start))
+        // Archive the old calendar at the next free day, never between two sets.
+        val existing=plan
+        if(existing!=null && existing.built && !existing.chapter && offset(existing) in 0 until existing.size && !profile.has("year_start")){
+            val first=chapterStart(date,day)
+            if(first==date)activate(chapterPlan(first)) else profile.put("year_start",first)
+        }
         val p=plan
-        if(p!=null && p.built && offset(p) in 7..364 && !day.has("gentle")){
+        if(p!=null && p.built && offset(p) in 7 until p.size && !day.has("gentle")){
             day.put("gentle",day.n("done")==0 && day.optLong("end")==0L &&
                 (1L..7L).none { days.optJSONObject(LocalDate.parse(date).minusDays(it).toString())?.b("workout")==true })
         }
@@ -148,7 +154,6 @@ class Store(val ctx:Context){
 
     fun offset(p:Obj)= (LocalDate.parse(date).toEpochDay()-LocalDate.parse(p.s("start")).toEpochDay()).toInt()
     fun at(p:Obj,i:Int)=LocalDate.parse(p.s("start")).plusDays(i.toLong()).toString()
-    fun year(start:String)=Obj().put("annual",1).put("title","Дома · год тренировок").put("start",start)
     fun activate(p:Obj){
         val start=p.s("start")
         if(start==date) require(!day.b("workout") && day.n("done")==0 && day.optLong("end")==0L)
@@ -158,10 +163,11 @@ class Store(val ctx:Context){
     }
     fun row(p:Obj,i:Int,preview:Boolean=false):Obj {
         if(!p.built)return p.arr("days").getJSONObject(i)
-        val lite=!preview && profile.obj("days").optJSONObject(at(p,i))?.b("gentle")==true
+        val d=if(preview)null else profile.obj("days").optJSONObject(at(p,i))
+        val lite=d?.b("gentle")==true
+        if(p.chapter)return chapterDay(i,lite,if(d!=null && d.engaged())d else profile)
         val id=home.arr("days").getJSONArray(i).getInt(if(lite)1 else 0)
         val source=home.arr("rows").getJSONObject(id)
-        val d=profile.obj("days").optJSONObject(at(p,i))
         val legacy=!preview && d!=null && !d.b("warm20") && (d.n("done")>0 || d.optLong("end")!=0L || d.b("workout"))
         if(legacy)return source
         val row=warmed(source)
@@ -214,7 +220,7 @@ class Store(val ctx:Context){
 }
 val Obj.built get()=n("annual")==1 && !has("days")
 val Obj.size:Int get(){
-    val total=if(built)365 else arr("days").length()
+    val total=when{chapter->CHAPTER_DAYS;built->365;else->arr("days").length()}
     return if(has("until"))min(total,(LocalDate.parse(s("until")).toEpochDay()-LocalDate.parse(s("start")).toEpochDay()).toInt()) else total
 }
 fun cadence(text:String):Int{
