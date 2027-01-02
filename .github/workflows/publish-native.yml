@@ -1,4 +1,4 @@
-name: Publish LIFE RPG Native 0.4.11
+name: Publish LIFE RPG Native 0.5.0
 on:
   push:
     branches: [kotlin]
@@ -11,8 +11,8 @@ jobs:
     env:
       GH_TOKEN: ${{ github.token }}
       GH_REPO: ${{ github.repository }}
-      APK: releases/LifeRPG-0.4.11.apk
-      TAG: v0.4.11
+      APK: releases/LifeRPG-0.5.0.apk
+      TAG: v0.5.0
     steps:
       - uses: actions/checkout@v4
         with:
@@ -20,12 +20,12 @@ jobs:
       - name: Verify and upload the signed APK
         run: |
           set -eu
-          echo "b6a7b769794674d312f12643d6c861fc25dac316c947de16b5e87a551b86eb5c  $APK" | sha256sum -c -
+          echo "de9114dbca5d1bc5335be56c5f9fa2383e9136e1ae06c74980d3fc0116d9170a  $APK" | sha256sum -c -
           signer=$(find "$ANDROID_HOME/build-tools" -type f -name apksigner | sort -V | tail -1)
           "$signer" verify --print-certs "$APK" | grep -F '8c35e51a7e48929a11673d5d8d183348315f0d813312e065b0457e65a966adbf'
           if ! gh release view "$TAG" >/dev/null 2>&1; then
-            gh release create "$TAG" "$APK" --target "$GITHUB_SHA" --title "LIFE RPG Native 0.4.11 · Kotlin" --notes-file docs/RELEASE-0.4.11.md
+            gh release create "$TAG" "$APK" --target "$GITHUB_SHA" --title "LIFE RPG Native 0.5.0 · Kotlin" --notes-file docs/RELEASE-0.5.0.md
           fi
-          gh release download "$TAG" --pattern 'LifeRPG-0.4.11.apk' --dir verify
-          cmp "$APK" verify/LifeRPG-0.4.11.apk
+          gh release download "$TAG" --pattern 'LifeRPG-0.5.0.apk' --dir verify
+          cmp "$APK" verify/LifeRPG-0.5.0.apk
           gh release view "$TAG" --json url,isDraft,assets --jq '{url,isDraft,assets:[.assets[]|{name,size,url}]}'
