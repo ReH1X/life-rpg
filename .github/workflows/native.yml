@@ -49,6 +49,14 @@ jobs:
               adb shell uiautomator dump /sdcard/screen.xml >/dev/null || continue
               adb exec-out cat /sdcard/screen.xml | sed 's/<node /\n/g' > /tmp/view
               node=$(grep -F "$label" /tmp/view | head -1 || true)
+              # UIAutomator exposes only visible children of ScrollView.
+              if [[ -z "$node" && $i -ge 2 ]] && grep -Fq "package=\"$pkg\"" /tmp/view; then
+                case "$i" in
+                  2|3) adb shell input swipe 535 1500 535 660 420 ;;
+                  4) adb shell input swipe 535 430 535 1570 160 ;;
+                esac
+                sleep 0.4
+              fi
               if [[ "$node" =~ bounds=\"\[([0-9]+),([0-9]+)\]\[([0-9]+),([0-9]+)\] ]]; then
                 X=$(( (BASH_REMATCH[1]+BASH_REMATCH[3])/2 ))
                 Y=$(( (BASH_REMATCH[2]+BASH_REMATCH[4])/2 ))
@@ -73,6 +81,8 @@ jobs:
             tap 'Начать сегодня'
             find_ui 'Турник и ноги'
             tap 'Навыки'
+            find_ui 'Шахматы'
+            adb shell input swipe 535 1780 535 510 440
             tap 'Программирование'
             tap 'Добавить навык'
             tap 'Программирование'
@@ -332,7 +342,8 @@ jobs:
           tap 'Справка'
           tap 'Убрать из плана на сегодня'
           tap 'Добавить навык'
-          tap 'Рисование'
+          find_ui 'Рисование' || exit 1
+          adb shell input tap "$X" "$Y"
           find_ui 'Сегодня'
           find_ui 'Рисование'
           hold() { find_ui "$1"; adb shell input swipe "$X" "$Y" "$X" "$Y" 950; }
@@ -430,6 +441,35 @@ jobs:
           tap 'Профиль'
           tap 'Достижения'
           find_ui '10 очк.'
+          tap 'Задания'
+          tap 'Экранное время'
+          tap 'Ввести время вручную'
+          tap android.widget.EditText
+          adb shell input keyevent KEYCODE_MOVE_END KEYCODE_DEL
+          adb shell input text 5
+          if adb shell dumpsys input_method | grep -F "mInputShown=true" >/dev/null; then adb shell input keyevent BACK; fi
+          tap 'Сохранить время'
+          tap 'Задания'
+          find_ui 'сверх лимита'
+          find_ui '+ 2 ч'
+          adb exec-out screencap -p > overtime.png
+          # A synthetic GPS fix only on this ephemeral emulator.
+          adb shell pm grant "$pkg" android.permission.ACCESS_COARSE_LOCATION
+          adb shell pm grant "$pkg" android.permission.ACCESS_FINE_LOCATION
+          adb shell cmd location set-location-enabled true
+          adb shell am force-stop "$pkg"
+          adb shell am start -W -n "$component"
+          tap 'Карта кристаллов'
+          sleep 1
+          for i in {1..3}; do
+            adb emu geo fix -122.084 37.422
+            sleep 2
+          done
+          find_ui 'Карта GPS'
+          find_ui 'Обычный'
+          find_ui 'Редкий'
+          find_ui 'Легендарный'
+          adb exec-out screencap -p > map.png
           echo 'Native upgrade verified'
       - uses: actions/upload-artifact@v4
         with:
@@ -439,6 +479,8 @@ jobs:
             terms.png
             intervals.png
             awards.png
+            overtime.png
+            map.png
             groups.png
             quest.png
             today.png
