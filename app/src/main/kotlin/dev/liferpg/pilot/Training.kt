@@ -382,8 +382,23 @@ fun MainActivity.signal(){
     }
     runCatching{getSystemService(Vibrator::class.java)?.vibrate(VibrationEffect.createOneShot(350,-1))}
 }
+// 0 = ready, -1 = timed set finished, -2 = explicitly deferred.
+// Keep the type of interval (rest, movement or recovery) and its precise remainder.
+fun Obj.deferTimer(now:Long):Boolean{
+    val end=optLong("end")
+    if(end<=0L || b("workout") || b("sick"))return false
+    put("remainingMs",maxOf(1L,end-now)).put("end",-2L)
+    return true
+}
+fun Obj.resumeTimer(now:Long):Boolean{
+    if(optLong("end")!=-2L || !has("remainingMs"))return false
+    put("end",now+optLong("remainingMs").coerceAtLeast(1L))
+    remove("remainingMs")
+    return true
+}
 fun MainActivity.sessionScreen(){
     trainerActive()
+    if(day.resumeTimer(System.currentTimeMillis()))store.save()
     window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
     val plan=store.plan!!
     if(plan.chapter && !day.engaged()){

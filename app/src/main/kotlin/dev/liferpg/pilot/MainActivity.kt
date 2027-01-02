@@ -142,8 +142,20 @@ class MainActivity: Activity(){
                 view.smoothScrollTo(0,(rect.top-dp(10)).coerceAtLeast(0))
         }
     }
-    fun root(i:Int){tab=i;stack.clear();render()}
-    fun back(){if(stack.isNotEmpty()){stack.removeAt(stack.lastIndex);render()}else if(tab!=0)root(0) else finish()}
+    private fun leaveTrainer(){
+        if(day.deferTimer(System.currentTimeMillis()))store.save()
+    }
+    fun root(i:Int){
+        if(stack.any{it.trainer})leaveTrainer()
+        tab=i;stack.clear();render()
+    }
+    fun back(){
+        if(stack.isNotEmpty()){
+            if(stack.last().trainer)leaveTrainer()
+            stack.removeAt(stack.lastIndex)
+            render()
+        }else if(tab!=0)root(0) else finish()
+    }
     override fun onBackPressed(){back()}
     fun changed(){store.save();render(true)}
     fun render(keep:Boolean=false){

@@ -321,6 +321,15 @@ private fun checkNewFeatures(courses:List<Obj>,text:String){
     check(!data.obj("COMMON").b("taken") && data.obj("RARE").b("taken"))
     check(data.refreshGems(geo,t+h*5,random) && !data.obj("RARE").b("taken") && data.obj("LEGEND").b("taken"))
     check(data.refreshGems(geo,t+h*24,random) && !data.obj("LEGEND").b("taken"))
+    for(rest in listOf(false,true)){
+        val pending=Obj().put("done",28).put("end",50000L).put("rest",rest)
+        check(pending.deferTimer(32500L) && !pending.deferTimer(49000L))
+        val reopened=Obj(pending.toString())
+        check(reopened.engaged() && reopened.resumeTimer(111000L))
+        check(reopened.optLong("end")==128500L && reopened.n("done")==28 && reopened.b("rest")==rest)
+        check(!reopened.resumeTimer(121000L))
+    }
+    check(!Obj().put("end",-1L).deferTimer(1L))
     val ranges=spans("5/15,10/15,15/19,21/40",10,30)
     check(ranges==listOf(Span(10,19),Span(21,30)) && ranges.overlap(14,22)==6L)
     val now=java.time.LocalDate.parse(day)
